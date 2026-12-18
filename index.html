@@ -6,6 +6,8 @@
   <title>아나블레포 출석부</title>
   <!-- v1.2.0 firebase-auth-lock: 로그인 전/미승인 계정 데이터 잠금 -->
   <!-- v1.3.0 excel-export: 전체 출석 현황에서 엑셀(.xlsx) 내보내기 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap">
   <style>
     :root{
       --bg:#f4f7fb;
@@ -167,6 +169,417 @@
     .btn.danger:hover{filter:brightness(.95)}
     @media(max-width:520px){.backup-info{grid-template-columns:1fr 1fr}.backup-info-box{padding:10px}.backup-info-box .stat-value{font-size:18px}}
 
+    /* ===== A안 UI (깔끔 화이트) ===== */
+    :root{--bg:#ffffff;--card:#ffffff;--text:#111318;--muted:#5B6170;--line:#ECEEF2;--primary:#2F6BFF;--primary-dark:#1F4FD1;--soft-blue:#EEF3FF;--fill:#F5F7FB;--online:#7A4BD6;--onsite:#2F6BFF;--absent:#A3A9B6;--shadow:none;--radius:16px}
+    body{font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;background:#fff;color:var(--text)}
+    .app{padding-bottom:40px}
+    header{background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);padding:18px 20px 0}
+    h1{font-size:22px;font-weight:800;letter-spacing:-.5px}
+    .total-pill{background:none;color:var(--muted);padding:0;min-height:0;font-size:13px;font-weight:500}
+    .total-pill #topTotal{color:var(--text);font-weight:800;margin:0 1px 0 4px}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+    .tabs{gap:20px;padding-top:10px}
+    .tab{border:0;background:none;box-shadow:none;border-radius:0;padding:10px 0 12px;font-size:15px;font-weight:500;color:#8A90A0;border-bottom:2px solid transparent}
+    .tab.active{background:none;color:var(--text);font-weight:700;border-bottom-color:var(--text)}
+    main{padding:20px}
+    .card{border:0;box-shadow:none;padding:0;margin-bottom:22px;border-radius:0;background:transparent}
+    .title{font-size:20px;font-weight:800;letter-spacing:-.4px;margin-bottom:8px}
+    .sub{font-size:13px;color:var(--muted);margin:0 0 14px}
+    label.label{font-size:14px;font-weight:700;color:var(--text);margin:20px 0 8px}
+    input,select,textarea{background:var(--fill);border:1px solid transparent;border-radius:12px;min-height:48px;padding:12px 14px}
+    input:focus,select:focus,textarea:focus{background:#fff;border-color:var(--primary);box-shadow:0 0 0 3px rgba(47,107,255,.14)}
+    input::placeholder{color:#646A7A}
+    .choice-row{gap:8px}
+    .choice{min-height:40px;padding:0 16px;border:1px solid #E3E6EC;font-size:14px;font-weight:600;color:#3A3F4B}
+    .choice:has(input:checked){background:var(--soft-blue);border-color:var(--primary);color:var(--primary)}
+    .choice:has(input:focus-visible){outline:2px solid var(--primary);outline-offset:2px}
+    .btn{border-radius:14px;min-height:52px;font-size:16px;font-weight:700;background:var(--primary)}
+    .btn.ghost{background:var(--fill);color:var(--text)}
+    .btn.secondary,.btn.cloud{background:var(--text)}
+    .btn.green{background:var(--primary)}
+    .btn.small{min-height:40px;padding:0 16px;font-size:14px;border-radius:12px}
+    .btn.danger{background:#fff;color:#B42318;border:1px solid #F4C7C2}
+    .hint,.member-basis-help{font-size:12px;color:var(--muted);font-weight:400}
+    .warning-hint{background:#FFF8EB;border:0;color:#8A5300;font-weight:500;border-radius:12px}
+    .legend{font-weight:500;gap:12px;margin:4px 0 14px}
+    .filter-stack{gap:10px}
+    .filter-group-label{font-weight:700;color:var(--muted);font-size:12px}
+    .filter-btn{min-height:36px;padding:0 14px;font-size:14px;font-weight:600;border:1px solid #E3E6EC;color:#3A3F4B}
+    .filter-btn.active{background:var(--text);border-color:var(--text);color:#fff}
+    .check-search-row{gap:8px}
+    .btn.clear-search{background:var(--fill);min-height:48px;border-radius:12px;font-weight:600}
+    .session-bar{gap:8px}
+    /* 출석 체크 */
+    .check-summary,.check-summary.compact{background:var(--fill);color:var(--text);border-radius:14px;padding:14px 16px}
+    .check-summary span,.check-summary.compact span{color:var(--muted);font-weight:500}
+    .check-summary strong,.check-summary.compact strong{color:var(--primary);font-weight:800;font-size:26px}
+    .check-summary strong span{color:var(--primary)!important;font-weight:800!important}
+    .status-breakdown{color:var(--muted);font-weight:500;font-size:13px}
+    .split-list{gap:16px}
+    .gender-box{border:0;border-radius:0;background:transparent}
+    .gender-head{background:transparent;border-bottom:1px solid var(--line);padding:8px 0;font-size:14px;font-weight:700;color:var(--muted)}
+    .person{padding:12px 0;border-bottom:1px solid #F0F1F4}
+    .attendance-person,.attendance-person.onsite,.attendance-person.online{background:transparent;min-height:56px;padding:10px 0}
+    .attendance-person .person-name,.attendance-person.onsite .person-name,.attendance-person.online .person-name{color:var(--text);font-size:16px;font-weight:600}
+    .attendance-person.absent .person-name{color:#8A90A0}
+    .status-btn{min-width:64px;height:36px;border-radius:18px;font-size:13px;font-weight:700;padding:0 12px;border:1px solid #E3E6EC;background:#fff;color:var(--muted)}
+    .status-btn.onsite{background:var(--primary);border-color:var(--primary);color:#fff}
+    .status-btn.online{background:#F3EEFC;border-color:var(--online);color:var(--online)}
+    .status-btn.absent{background:#fff;color:var(--muted)}
+    .person-name{font-weight:600}
+    /* 재적 */
+    .roster-list,.rate-table{border:0;border-radius:0;margin-top:0}
+    .roster-list-head{background:transparent;padding:8px 0;font-size:14px;font-weight:700;border-bottom:1px solid var(--line)}
+    .info-badge{border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700}
+    .info-badge.role{background:#FFF4E5;color:#B45309}
+    .info-badge.team{background:var(--soft-blue);color:#2F55C8;border:0}
+    .icon-btn{border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;background:var(--fill);color:var(--text)}
+    .icon-btn.del{background:#FFF4F3;color:#B42318}.icon-btn.blue{background:var(--soft-blue);color:var(--primary)}.icon-btn.green{background:#E8F7F1;color:#0E7A55}
+    .person-detail{background:var(--fill);border:0;border-radius:14px}
+    .detail-item{border:0;border-radius:12px}
+    .detail-label{font-weight:500}.detail-value{font-weight:700}
+    .status-chip{font-weight:700;border-radius:6px}
+    /* 현황 · 출석률 · 통계 */
+    .month-card{box-shadow:none;border:1px solid #E3E6EC;border-radius:14px}
+    .month-card.active{border-color:var(--primary);background:var(--soft-blue);box-shadow:none}
+    .month-title{font-weight:700}.month-rate{font-weight:800}.month-meta{font-weight:500}
+    .session-card,.week-card{border:1px solid var(--line);border-radius:14px;box-shadow:none}
+    .week-card{background:#fff}
+    .session-title,.week-title{font-weight:700}.session-meta,.week-meta{font-weight:500}
+    .rate-person{padding:12px 0;border-bottom:1px solid #F0F1F4}
+    .rate-person-name{font-size:16px;font-weight:600}
+    .rate-person-stat,.rate-status-line{font-weight:500}
+    .rate-percent{font-weight:800}
+    .bar-wrap{background:var(--line);height:8px}.bar{background:var(--primary);border-radius:4px}
+    .stat-box,.backup-info-box{background:var(--fill);border:0;border-radius:14px;padding:12px 14px}
+    .stat-label,.backup-info-box .stat-label{font-weight:500;font-size:12px}
+    .stat-value,.backup-info-box .stat-value{font-weight:800}
+    .metric-tabs{background:var(--fill);border-radius:12px;padding:4px;gap:0}
+    .metric-tab{flex:1;border:0;background:transparent;border-radius:9px;min-height:40px;font-weight:700;color:var(--muted)}
+    .metric-tab.active{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+    .chart-wrap{border:0;border-radius:0;background:#fff;border-bottom:1px solid var(--line)}
+    .chart-legend,.chart-axis-labels{font-weight:500}
+    .mini-title{font-weight:700}
+    /* 설정 */
+    .cloud-panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+    .cloud-title{font-weight:700}.cloud-sub{font-weight:400}
+    .backup-meta-row{background:transparent;border:0;padding:8px 0 0;font-weight:500}
+    .backup-warning{background:#FFF8EB;border:0;color:#8A5300;font-weight:500;border-radius:14px}
+    .auth-lock-card{display:none!important}
+    .toast{background:var(--text);font-weight:600}
+    .attendance-modal{border:0;border-radius:22px}
+    .calendar-grid{border-color:var(--line)}
+    .calendar-day.onsite{background:var(--soft-blue)}.calendar-day.onsite .calendar-day-status{background:var(--primary);color:#fff}
+    .calendar-day.online{background:#F7F3FD}.calendar-day.online .calendar-day-status{background:#EDE4FB;color:var(--online)}
+    @media(max-width:520px){main{padding:16px}header{padding:16px 16px 0}.tabs{gap:18px}.card{padding:0}.split-list{gap:12px}.attendance-person .person-name{font-size:15px}.status-btn{min-width:56px;padding:0 10px;font-size:12.5px}.filter-btn{padding:0 12px;font-size:13px}}
+
+    /* ===== UI 패턴 적용 ===== */
+    [hidden]{display:none!important}
+    .chip-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+    .chip-row::-webkit-scrollbar{display:none}
+    .chip-row .filter-btn{flex:none}
+    .filter-btn .cnt{margin-left:4px;opacity:.7;font-weight:500}
+    /* 주차 스테퍼 */
+    .week-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin:6px 0 4px}
+    .step-btn{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text)}
+    .step-label{border:0;background:none;text-align:center;font-family:inherit;color:var(--text);cursor:pointer;padding:4px;border-radius:12px}
+    .step-label b{display:block;font-size:18px;font-weight:700}
+    .step-label small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+    .week-picker{margin-top:10px}
+    /* 고정 요약 + 진행 바 */
+    .check-summary{position:sticky;top:var(--hdr,100px);z-index:15;display:block!important;box-shadow:0 6px 16px rgba(17,19,24,.06)}
+    .sum-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .check-summary .summary-line strong small{font-size:15px;color:var(--muted);font-weight:600}
+    .sum-rate{background:#fff;border-radius:999px;padding:3px 10px;font-size:13px!important;font-weight:700!important;color:var(--text)!important}
+    .sum-bar{display:flex;height:8px;border-radius:4px;background:#E3E6EC;overflow:hidden;margin-top:10px}
+    .sum-bar span{display:block;height:100%;transition:width .3s ease-out}
+    .b-on{background:var(--primary)}.b-ol{background:#9B7BE3}
+    /* 빈 화면 */
+    .first-use{text-align:center;padding:36px 20px;border:1px dashed #D5D9E2;border-radius:18px;margin:8px 0}
+    .fu-icon{width:56px;height:56px;border-radius:28px;background:var(--soft-blue);display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+    .fu-title{font-size:17px;font-weight:700}
+    .fu-sub{font-size:14px;color:var(--muted);margin:6px 0 16px}
+    .first-use .btn{width:auto;padding:0 22px}
+    /* 바텀 시트 */
+    .sheet-overlay{position:fixed;inset:0;background:rgba(17,19,24,.45);z-index:90;display:none;align-items:flex-end;justify-content:center}
+    .sheet-overlay.open{display:flex}
+    .sheet{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));animation:sheetUp .22s ease-out}
+    @keyframes sheetUp{from{transform:translateY(40px);opacity:.4}}
+    .sheet-handle{width:40px;height:5px;border-radius:3px;background:#D5D9E2;margin:2px auto 14px}
+    .sheet h3{margin:0 0 6px;font-size:19px;font-weight:800}
+    .sheet-msg{font-size:15px;color:#3A3F4B;line-height:1.55;margin:6px 0 4px}
+    .sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
+    .sheet-actions.single{grid-template-columns:1fr}
+    .sheet-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+    .sheet-seg .choice{justify-content:center}
+    .btn.danger-solid{background:#D92D20;color:#fff;border:0}
+    .sheet-detail{display:block!important;background:transparent!important;padding:0!important;margin-top:8px}
+    .sheet-detail .detail-actions{flex-wrap:wrap}
+    /* 스낵바 */
+    .snackbar{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;transition:.22s;z-index:95;background:var(--text);color:#fff;border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:12px;min-width:min(340px,calc(100vw - 32px));max-width:calc(100vw - 32px);box-shadow:0 10px 28px rgba(0,0,0,.2)}
+    .snackbar.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+    .sn-msg{flex:1;font-size:14px;font-weight:600}
+    .sn-undo{border:0;background:none;color:#8FB0FF;font-weight:700;font-size:14px;min-height:40px;padding:0 12px;border-radius:10px;cursor:pointer;font-family:inherit}
+    /* 저장 체크 */
+    .check-burst{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:96;pointer-events:none}
+    .check-burst.show{display:flex}
+    .cb-circle{width:84px;height:84px;border-radius:42px;background:var(--primary);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(47,107,255,.35);animation:cbPop .35s cubic-bezier(.34,1.56,.64,1)}
+    .cb-circle path{stroke-dasharray:40;stroke-dashoffset:0;animation:cbDraw .4s .15s ease-out backwards}
+    .cb-text{background:var(--text);color:#fff;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700}
+    @keyframes cbPop{from{transform:scale(.4);opacity:0}}
+    @keyframes cbDraw{from{stroke-dashoffset:40}}
+    /* 현황 크로스탭 */
+    .ct-wrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:14px;margin-top:12px}
+    .ct{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+    .ct th,.ct td{padding:8px 6px;text-align:center;border-bottom:1px solid #F0F1F4;background:#fff}
+    .ct thead th{position:sticky;top:0;z-index:2;background:var(--fill);font-size:12px;color:var(--muted);font-weight:700}
+    .ct thead th small{display:block;font-weight:500}
+    .ct .ct-name{position:sticky;left:0;z-index:1;text-align:left;font-weight:600;white-space:nowrap;padding-left:12px;min-width:92px}
+    .ct .ct-name .badges{display:inline-flex;margin-left:4px;vertical-align:middle}
+    .ct thead .ct-name{z-index:3}
+    .ct tfoot th,.ct tfoot td{position:sticky;bottom:0;background:var(--fill);font-weight:700;border-bottom:0}
+    .ct-sum{color:var(--primary)}.ct-sum small{color:var(--muted);font-weight:500}
+    .ct-cell{width:34px;height:34px;border-radius:9px;border:0;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+    .ct-cell.onsite{background:var(--primary);color:#fff}
+    .ct-cell.online{background:#9B7BE3;color:#fff}
+    .ct-cell.absent{background:#ECEEF2;color:#8A90A0}
+    .ct-cell.none{background:transparent;color:#B4B9C4;cursor:default}
+    .ct-legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:4px}
+    .ct-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+    /* 기간 선택 */
+    .range-display{width:100%;margin-top:10px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-family:inherit;font-size:15px;font-weight:600;color:var(--text);cursor:pointer}
+    .range-display small{color:var(--muted);font-weight:500;font-size:13px}
+    /* 순위표 */
+    .rank-row{display:grid;grid-template-columns:22px 10px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #F0F1F4}
+    .rank-no{font-size:13px;font-weight:700;color:var(--muted);text-align:center}
+    .tl{width:10px;height:10px;border-radius:5px}
+    .tl-hi,.bar.tier-hi{background:var(--primary)}
+    .tl-mid,.bar.tier-mid{background:#8FB0FF}
+    .tl-lo,.bar.tier-lo{background:#F08C3C}
+    .rank-name{font-size:16px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .rank-main .bar-wrap{margin-top:6px}
+    .rank-val{text-align:right}.rank-val strong{display:block;font-size:16px;font-weight:800}.rank-val small{font-size:12px;color:var(--muted)}
+    .tier-legend{display:flex;gap:12px;font-size:12px;color:var(--muted);margin:0 0 6px}
+    .tier-legend span{display:inline-flex;align-items:center;gap:5px}
+    /* 통계 KPI + 크로스헤어 */
+    .kpi-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+    .kpi{background:var(--fill);border-radius:14px;padding:12px 14px}
+    .kpi .lab{font-size:12px;color:var(--muted)}
+    .kpi .val{font-size:24px;font-weight:800;margin-top:2px;letter-spacing:-.5px}
+    .kpi .delta{font-size:12px;font-weight:700;margin-top:2px;color:var(--muted)}
+    .kpi .delta.up{color:#0E7A55}.kpi .delta.down{color:#C2410C}
+    .chart-wrap{position:relative;overflow:visible}
+    .ch-hit{position:absolute;top:0;bottom:0;transform:translateX(-50%);border:0;background:transparent;padding:0;cursor:pointer}
+    .ch-hit::before{content:"";position:absolute;left:50%;top:8px;bottom:22px;border-left:1.5px dashed #8A90A0;opacity:0}
+    .ch-tip{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);background:var(--text);color:#fff;border-radius:8px;padding:4px 8px;font-size:12px;white-space:nowrap;opacity:0;pointer-events:none;font-weight:500}
+    .ch-tip b{margin-left:6px}
+    .ch-hit:hover::before,.ch-hit:focus-visible::before,.ch-hit.on::before{opacity:1}
+    .ch-hit:hover .ch-tip,.ch-hit:focus-visible .ch-tip,.ch-hit.on .ch-tip{opacity:1}
+    /* 길게 눌러 확인 */
+    .hold-btn{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+    .hold-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#FDE3E0}
+    .hold-btn.holding .hold-fill{width:100%;transition:width var(--hold-ms,2000ms) linear}
+    .hold-label{position:relative}
+
+    /* 레이어: 출석일자·상세 80~90, 확인 시트 90, 스낵바 95, 체크 효과 96, 토스트 100 */
+    .attendance-modal-overlay{z-index:80}
+
+    /* ===== 출석일자 달력 C안 ===== */
+    .calc-modal{padding:10px 20px 0!important;display:flex;flex-direction:column;max-height:92vh}
+    .calc-handle{width:40px;height:5px;border-radius:3px;background:#D5D9E2;margin:0 auto 12px;flex:none}
+    .calc-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .calc-kicker{font-size:12px;color:var(--muted);font-weight:500}
+    .calc-name{margin:2px 0 0;font-size:22px;font-weight:800}
+    .calc-year{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;flex:none}
+    .calc-year button{width:34px;height:34px;border-radius:17px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:16px;cursor:pointer}
+    .calc-year button:disabled{opacity:.35}
+    .calc-summary{margin-top:16px}
+    .calc-rate{display:flex;align-items:flex-end;gap:12px}
+    .calc-rate b{font-size:30px;font-weight:800;color:var(--primary);line-height:1}
+    .calc-rate span{font-size:13px;color:var(--muted);padding-bottom:3px}
+    .calc-sbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:10px}
+    .calc-sbar i:first-child{background:var(--primary)}.calc-sbar i:last-child{background:#9B7BE3}
+    .calc-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:8px}
+    .calc-legend em{font-style:normal;color:var(--text);font-weight:700;margin-left:3px}
+    .calc-legend i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:5px}
+    .calc-seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;margin-top:16px}
+    .calc-seg button{flex:1;height:38px;border:0;border-radius:9px;background:transparent;font:600 14px 'Noto Sans KR',sans-serif;color:var(--muted);cursor:pointer}
+    .calc-seg button.active{background:var(--card);color:var(--text);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+    .calc-modal .calendar-warning{margin-top:12px}
+    .calc-grid{display:grid;grid-template-columns:30px repeat(6,minmax(0,1fr));gap:6px;margin-top:16px;text-align:center}
+    .calc-mh{font-size:13px;font-weight:700;color:var(--muted)}
+    .calc-wk{font-size:12px;font-weight:600;color:#8A90A0;display:flex;align-items:center;justify-content:center}
+    .calc-cell{aspect-ratio:1/1;border-radius:12px;border:1.5px solid transparent;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:0;font-family:inherit;background:var(--fill);color:var(--muted);cursor:default}
+    .calc-cell b{font-size:15px;font-weight:800}.calc-cell small{font-size:9.5px;font-weight:600}
+    .calc-cell.onsite{background:var(--primary);border-color:var(--primary);color:#fff}
+    .calc-cell.online{background:#F3EEFC;border-color:#9B7BE3;color:var(--online)}
+    .calc-cell.absent{background:var(--fill);color:var(--muted)}
+    .calc-cell.none{background:var(--card);border:1.5px solid var(--line);color:#8A90A0}
+    .calc-cell.future{background:var(--card);border:1.5px dashed #B4B9C4;color:#646A7A}
+    .calc-cell.blank{background:transparent;border-color:transparent}
+    .calc-cell.editable{cursor:pointer;box-shadow:0 0 0 2px var(--soft-blue)}
+    .calc-cell.editable:active{transform:scale(.94)}
+    .calc-ft{font-size:12px;font-weight:700;color:var(--primary);padding-top:2px}
+    .calc-ft.lab{color:#8A90A0;font-weight:500;font-size:11px}
+    .calc-note{font-size:12px;color:var(--muted);margin:12px 0 0}
+    .calc-bar{position:sticky;bottom:0;background:var(--card);display:flex;gap:8px;padding:12px 0 calc(16px + env(safe-area-inset-bottom));margin-top:14px;border-top:1px solid var(--line)}
+    .calc-bar .btn{flex:1;min-height:50px;border-radius:14px;font-size:15px;font-weight:700}
+    .calc-bar .btn.calc-close{background:var(--text);color:var(--card);border:0}
+    .calc-bar .btn.editing{background:var(--soft-blue);color:var(--primary);border-color:var(--primary)}
+    :root[data-theme=dark] .calc-cell.online{background:#2A2147}
+    :root[data-theme=dark] .calc-modal{background:var(--card)}
+
+    /* ===== 드롭다운 칩 필터 (B안) ===== */
+    #rosterFilterRow,#rateFilterRow,#rateSortRow{display:none!important}
+    .dd-row{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+    .dd-row::-webkit-scrollbar{display:none}
+    .dd-chip{height:38px;padding:0 12px;border-radius:19px;border:1px solid #DDE1E8;background:var(--card);color:var(--text);font:600 14px 'Noto Sans KR',sans-serif;white-space:nowrap;display:flex;align-items:center;gap:4px;flex:none;cursor:pointer}
+    .dd-chip .dd-k{color:var(--muted);font-weight:500}
+    .dd-chip .dd-car{font-size:10px;opacity:.7;margin-left:2px}
+    .dd-chip.on{background:var(--text);color:var(--card);border-color:var(--text)}
+    .dd-chip.on .dd-k{color:inherit;opacity:.75}
+    .dd-chip[aria-expanded=true]{box-shadow:0 0 0 3px var(--soft-blue)}
+    .dd-menu{position:fixed;z-index:85;min-width:190px;background:var(--card);border-radius:14px;box-shadow:0 12px 32px rgba(17,19,24,.18),0 0 0 1px var(--line);padding:6px;animation:ddIn .14s ease-out}
+    @keyframes ddIn{from{opacity:0;transform:translateY(-4px)}}
+    .dd-menu-h{font-size:12px;color:var(--muted);padding:6px 10px 4px;display:flex;justify-content:space-between;gap:12px}
+    .dd-menu-h button{border:0;background:none;color:var(--primary);font:600 12px 'Noto Sans KR',sans-serif;cursor:pointer;padding:0}
+    .dd-item{width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 10px;border:0;border-radius:10px;background:transparent;color:var(--text);font:500 14px 'Noto Sans KR',sans-serif;cursor:pointer;text-align:left}
+    .dd-item.sel{background:var(--soft-blue);color:var(--primary);font-weight:700}
+    .dd-box{width:18px;height:18px;border-radius:5px;border:1.5px solid #C9CED8;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;flex:none;box-sizing:border-box}
+    .dd-item.sel .dd-box{background:var(--primary);border-color:var(--primary)}
+    .dd-radio{border-radius:9px}
+    .dd-item.sel .dd-radio{background:var(--card);border:5px solid var(--primary)}
+    @media (prefers-reduced-motion:reduce){.dd-menu{animation:none}}
+    :root[data-theme=dark] .dd-chip{border-color:var(--line)}
+
+    /* ===== 현황 월 캐러셀 (A안) ===== */
+    .hc-track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:4px -14px 0;padding:6px calc(50% - 66px);-webkit-overflow-scrolling:touch}
+    .hc-track::-webkit-scrollbar{display:none}
+    .hc-card{flex:none;width:132px;scroll-snap-align:center;text-align:left;border-radius:18px;border:1.5px solid var(--line);background:var(--card);color:var(--text);padding:12px;font-family:inherit;cursor:pointer;transition:background .2s ease-out,border-color .2s ease-out}
+    .hc-card:active{transform:scale(.97)}
+    .hc-top{display:flex;justify-content:space-between;align-items:baseline}
+    .hc-top b{font-size:15px;font-weight:800}
+    .hc-d{font-size:11px;font-weight:700;color:var(--muted)}.hc-d.up{color:#16A34A}.hc-d.down{color:#C2410C}
+    .hc-rate{font-size:28px;font-weight:800;color:var(--primary);line-height:1;margin-top:6px}
+    .hc-bar{height:5px;border-radius:3px;background:var(--soft-blue);margin-top:10px;overflow:hidden}
+    .hc-bar i{display:block;height:100%;background:var(--primary);border-radius:3px}
+    .hc-meta{font-size:11.5px;color:var(--muted);margin-top:8px}
+    .hc-sub{font-size:11px;color:var(--muted);margin-top:1px;min-height:15px}
+    .hc-card.empty .hc-rate{color:var(--muted)}
+    .hc-card.on{background:var(--primary);border-color:var(--primary);color:#fff}
+    .hc-card.on .hc-rate,.hc-card.on .hc-d{color:#fff}
+    .hc-card.on .hc-meta,.hc-card.on .hc-sub{color:rgba(255,255,255,.85)}
+    .hc-card.on .hc-bar{background:rgba(255,255,255,.3)}.hc-card.on .hc-bar i{background:#fff}
+    .hc-dots{display:flex;justify-content:center;gap:4px;margin:6px 0 12px}
+    .hc-dots i{width:6px;height:6px;border-radius:3px;background:#D5D9E2;transition:width .2s ease-out}
+    .hc-dots i.on{width:16px;background:var(--primary)}
+    .hw-row{display:grid;gap:6px;margin:10px 0 12px}
+    .hw-card{border-radius:12px;background:var(--fill);padding:8px 0;text-align:center}
+    .hw-h{font-size:12px;color:var(--muted)}
+    .hw-n{font-size:16px;font-weight:800;margin-top:2px}.hw-n small{font-size:11px;color:var(--muted);font-weight:500}
+    .hw-r{font-size:11px;font-weight:700;color:var(--primary)}
+    .hw-card.none .hw-r{color:var(--muted)}
+    @media (prefers-reduced-motion:reduce){.hc-card,.hc-dots i{transition:none}}
+    :root[data-theme=dark] .hc-dots i{background:#2A3854}
+    :root[data-theme=dark] .hc-dots i.on{background:var(--primary)}
+
+    /* ===== 목록 스태거링 (스크롤 진입 시 순서대로 fade up) ===== */
+    .sg-wait{opacity:0}
+    .sg-in{animation:sgUp .3s cubic-bezier(.22,1,.36,1) backwards}
+    @keyframes sgUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+    .sg-in .spark i{animation:sgBar .36s cubic-bezier(.22,1,.36,1) backwards;animation-delay:inherit;transform-origin:bottom}
+    @keyframes sgBar{from{transform:scaleY(0)}}
+    .sg-in .bar{animation:sgFill .5s cubic-bezier(.22,1,.36,1) backwards;animation-delay:inherit;transform-origin:left}
+    @keyframes sgFill{from{transform:scaleX(0)}}
+    @media (prefers-reduced-motion:reduce){.sg-wait{opacity:1}.sg-in,.sg-in .spark i,.sg-in .bar{animation:none}}
+    /* ===== 새 패턴 3화면 ===== */
+    .avatar-stack{display:flex;align-items:center;margin-top:8px}
+    .avatar-stack span{width:28px;height:28px;border-radius:14px;border:2px solid var(--fill);margin-left:-7px;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+    .avatar-stack span:first-child{margin-left:0}
+    .seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;flex:none}
+    .seg-b{height:34px;padding:0 9px;border:0;border-radius:9px;font-size:12.5px;font-weight:700;background:transparent;color:var(--muted);cursor:pointer;font-family:inherit}
+    .seg-b.on-onsite{background:var(--primary);color:#fff}
+    .seg-b.on-online{background:#fff;color:var(--online);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+    .attendance-person{cursor:default}
+    .caught-up{text-align:center;padding:36px 16px}
+    .cu-art{position:relative;width:76px;height:76px;margin:0 auto 14px}
+    .cu-art i{position:absolute;width:8px;height:8px;border-radius:2px;animation:cuPop .5s ease-out backwards}
+    .cu-core{position:absolute;inset:12px;border-radius:26px;background:var(--primary);display:flex;align-items:center;justify-content:center;animation:cbPop .35s cubic-bezier(.34,1.56,.64,1)}
+    @keyframes cuPop{from{transform:scale(0) rotate(0)}}
+    .cu-title{font-size:17px;font-weight:700}.cu-sub{font-size:14px;color:var(--muted);margin-top:6px}
+    /* 재적: 스와이프 + 스파크라인 */
+    .swipe-row{position:relative;overflow:hidden;padding:0!important;display:block}
+    .swipe-actions{position:absolute;right:0;top:0;bottom:0;display:flex}
+    .swipe-actions button{width:72px;border:0;color:#fff;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
+    .sw-edit{background:var(--primary)}.sw-del{background:#D92D20}
+    .swipe-content{position:relative;background:var(--card);display:flex;align-items:center;gap:10px;padding:12px 0;transition:transform .2s ease-out;cursor:pointer;touch-action:pan-y}
+    .swipe-row.open .swipe-content,.swipe-actions:focus-within ~ .swipe-content{transform:translateX(-144px)}
+    .swipe-content .person-main{flex:1}
+    .spark{display:flex;align-items:flex-end;gap:2px;height:22px;flex:none}
+    .spark i{width:4px;border-radius:2px;background:#CBD2DC}
+    .spark i.on{background:var(--primary)}.spark i.ol{background:#9B7BE3}.spark i.na{background:transparent;border:1px dashed #D5D9E2;height:6px!important}
+    .rr-rate{width:38px;text-align:right;font-size:13px;font-weight:800;flex:none}
+    .swipe-hint{font-size:12px;color:var(--muted);font-weight:400}
+    /* 개인 상세 */
+    .pd-head{display:flex;align-items:center;gap:14px;margin-top:6px}
+    .pd-ring{width:80px;height:80px;border-radius:40px;display:flex;align-items:center;justify-content:center;flex:none}
+    .pd-ring>div{width:62px;height:62px;border-radius:31px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .pd-ring b{font-size:19px;font-weight:800}.pd-ring small{font-size:10px;color:var(--muted)}
+    .pd-sec{margin-top:18px}
+    .pd-sec-h{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:700}
+    .pd-sec-h small{font-size:12px;color:var(--muted);font-weight:500}
+    .heat{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;margin-top:8px}
+    .heat i{aspect-ratio:1/1;border-radius:4px;background:#ECEEF2}
+    .heat i.onsite{background:var(--primary)}.heat i.online{background:#9B7BE3}.heat i.pre{background:repeating-linear-gradient(45deg,#F1F3F7 0 3px,transparent 3px 6px);outline:1px solid #ECEEF2;outline-offset:-1px}
+    .heat-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--muted);margin-top:8px}
+    .heat-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+    .tl-item{display:flex;gap:12px}
+    .tl-dot{display:flex;flex-direction:column;align-items:center;width:12px}
+    .tl-dot b{width:12px;height:12px;border-radius:6px;background:var(--primary);margin-top:4px;flex:none}
+    .tl-dot span{flex:1;width:2px;background:var(--line)}
+    .tl-item:last-child .tl-dot span{background:transparent}
+    .tl-txt{padding-bottom:12px}.tl-txt div{font-size:14px;font-weight:600}.tl-txt small{font-size:12px;color:var(--muted)}
+    .pd-more{margin-top:14px}
+    .pd-more summary{cursor:pointer;font-size:14px;font-weight:700;padding:8px 0;list-style:none}
+    .pd-more summary::after{content:" ▾";color:var(--muted)}
+    /* 플로트 라벨 */
+    .fl{position:relative;flex:1;min-width:0}
+    .fl input{padding:20px 14px 6px!important;min-height:54px}
+    .fl label{position:absolute;left:15px;top:17px;font-size:15px;color:#646A7A;pointer-events:none;transition:all .15s ease-out;margin:0!important}
+    .fl input:focus + label,.fl input:not(:placeholder-shown) + label{top:7px;font-size:11px;color:var(--primary);font-weight:600}
+    .check-search-row .btn.clear-search{min-height:54px}
+    /* 다크 모드 토글 */
+    .theme-btn{width:56px;height:32px;border-radius:16px;border:0;background:var(--soft-blue);position:relative;cursor:pointer;flex:none}
+    .theme-btn span{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center;transition:left .2s ease-out}
+    :root[data-theme=dark] .theme-btn span{left:27px;background:#0F172A}
+    .top-right{display:flex;align-items:center;gap:10px}
+    /* 다크 모드 */
+    :root[data-theme=dark]{color-scheme:dark;--heat-absent:#2A3854;--bg:#0F172A;--card:#111A2E;--text:#EEF2F8;--muted:#9AA6BA;--line:#24314A;--fill:#1B2740;--soft-blue:#1E3366;--primary:#4F86FF;--online:#B49BF0}
+    :root[data-theme=dark] body{background:var(--bg)}
+    :root[data-theme=dark] header{background:rgba(15,23,42,.95)}
+    :root[data-theme=dark] .choice,:root[data-theme=dark] .filter-btn,:root[data-theme=dark] .step-btn,:root[data-theme=dark] .range-display,:root[data-theme=dark] .month-card,:root[data-theme=dark] .week-card,:root[data-theme=dark] .session-card,:root[data-theme=dark] .cloud-panel,:root[data-theme=dark] .sheet,:root[data-theme=dark] .attendance-modal,:root[data-theme=dark] .detail-item,:root[data-theme=dark] .chart-wrap,:root[data-theme=dark] .ct th,:root[data-theme=dark] .ct td,:root[data-theme=dark] .calendar-day,:root[data-theme=dark] .calendar-grid,:root[data-theme=dark] .status-btn.absent{background:var(--card);color:var(--text);border-color:var(--line)}
+    :root[data-theme=dark] .filter-btn.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+    :root[data-theme=dark] .choice{color:var(--text)}
+    :root[data-theme=dark] .choice:has(input:checked){background:var(--soft-blue);color:#BFD2FF;border-color:var(--primary)}
+    :root[data-theme=dark] .ct thead th,:root[data-theme=dark] .ct tfoot th,:root[data-theme=dark] .ct tfoot td,:root[data-theme=dark] .calendar-weekdays div,:root[data-theme=dark] .calendar-week-label{background:var(--fill)}
+    :root[data-theme=dark] .ct-cell.absent,:root[data-theme=dark] .heat i,:root[data-theme=dark] .spark i,:root[data-theme=dark] .sum-bar{background:#2A3854}
+    :root[data-theme=dark] .heat i.onsite,:root[data-theme=dark] .ct-cell.onsite,:root[data-theme=dark] .spark i.on{background:var(--primary)}
+    :root[data-theme=dark] .heat i.online,:root[data-theme=dark] .ct-cell.online,:root[data-theme=dark] .spark i.ol{background:#9B7BE3}
+    :root[data-theme=dark] .heat i.pre{background:transparent;outline-color:#2A3854}
+    :root[data-theme=dark] .sum-rate,:root[data-theme=dark] .seg-b.on-online{background:var(--card)!important;color:var(--text)!important}
+    :root[data-theme=dark] .info-badge.role{background:#3A2A12;color:#F5C26B}
+    :root[data-theme=dark] .info-badge.team{background:var(--soft-blue);color:#BFD2FF}
+    :root[data-theme=dark] .warning-hint,:root[data-theme=dark] .backup-warning{background:#2E2410;color:#F5C26B}
+    :root[data-theme=dark] .btn.danger{background:var(--card);border-color:#5C2420;color:#FF8A80}
+    :root[data-theme=dark] .hold-fill{background:#3A1A18}
+    :root[data-theme=dark] .first-use{border-color:var(--line)}
+    :root[data-theme=dark] .roster-list-head,:root[data-theme=dark] .split-col-title,:root[data-theme=dark] .sticky-head{background:var(--bg)!important;color:var(--text)}
+    :root[data-theme=dark] .month-card.active{background:var(--soft-blue)}
+    :root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{color:var(--text)}
+    :root[data-theme=dark] .fl label{color:var(--muted)}
+    :root[data-theme=dark] .person,:root[data-theme=dark] .rank-row,:root[data-theme=dark] .rate-person{border-color:var(--line)}
+    @media (prefers-reduced-motion:reduce){.sheet,.cb-circle,.cb-circle path,.cu-art i,.cu-core{animation:none!important}}
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   </style>
 </head>
 <body>
@@ -174,16 +587,16 @@
     <header>
       <div class="top-row">
         <h1>아나블레포 출석부</h1>
-        <div class="total-pill">총 재적 <span id="topTotal">0</span>명</div>
+        <div class="top-right"><div class="total-pill">재적 <span id="topTotal">0</span>명</div><button class="theme-btn" id="themeBtn" type="button" aria-label="다크 모드" aria-pressed="false"><span><svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></span></button></div>
       </div>
       <nav class="tabs" id="tabs">
         <button class="tab active" data-page="register">등록</button>
         <button class="tab" data-page="roster">재적</button>
-        <button class="tab" data-page="check">출석 체크</button>
-        <button class="tab" data-page="history">전체 출석 현황</button>
-        <button class="tab" data-page="rate">기간 출석률</button>
-        <button class="tab" data-page="stats">출석 통계</button>
-        <button class="tab" data-page="backup">설정 / 백업</button>
+        <button class="tab" data-page="check">출석</button>
+        <button class="tab" data-page="history">현황</button>
+        <button class="tab" data-page="rate">출석률</button>
+        <button class="tab" data-page="stats">통계</button>
+        <button class="tab" data-page="backup">설정</button>
       </nav>
     </header>
 
@@ -280,7 +693,7 @@
               <button class="filter-btn" type="button" data-roster-membership="left">이탈</button>
             </div>
           </div>
-          <div class="check-search-row"><input id="rosterSearch" placeholder="이름 또는 초성 검색 예: 홍길동, ㅎㄱㄷ" autocomplete="off" /><button class="btn clear-search" id="clearRosterSearchBtn" type="button">초기화</button></div>
+          <div class="check-search-row"><div class="fl"><input id="rosterSearch" placeholder=" " autocomplete="off" /><label for="rosterSearch">이름 또는 초성 검색 예: 홍길동, ㅎㄱㄷ</label></div><button class="btn clear-search" id="clearRosterSearchBtn" type="button">초기화</button></div>
         </div>
         <div class="roster-list">
           <div class="roster-list-head"><span id="rosterListTitle">전체 재적</span><span class="count" id="rosterListCount">0명</span></div>
@@ -292,21 +705,28 @@
         <div class="card check-card">
           <h2 class="title">출석 체크</h2>
           <div class="legend"><span class="legend-item"><span class="badge gender-male"></span> 남자</span><span class="legend-item"><span class="badge gender-female"></span> 여자</span><span class="legend-item"><span class="badge freshman"></span> 신입</span><span class="legend-item"><span class="badge new"></span> 새신자</span><span class="legend-item"><span class="badge married"></span> 기혼자</span></div>
-          <div class="session-bar">
+          <div class="week-stepper">
+            <button class="step-btn" id="weekPrev" type="button" aria-label="이전 주"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <button class="step-label" id="weekLabel" type="button" aria-expanded="false" aria-controls="checkPicker"><b id="weekLabelMain">-</b><small id="weekLabelSub">눌러서 날짜 직접 고르기</small></button>
+            <button class="step-btn" id="weekNext" type="button" aria-label="다음 주"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+          <div class="session-bar week-picker" id="checkPicker" hidden>
             <select id="checkYear"></select>
             <select id="checkMonth"></select>
             <select id="checkWeek"></select>
           </div>
         </div>
-        <div class="check-summary compact">
-          <div class="summary-wrap"><div class="summary-line"><span>현재 주차 출석</span><strong><span id="presentCount">0</span>/<span id="checkTotal">0</span>명</strong></div><div class="status-breakdown" id="checkBreakdown">현장 0 · 온라인 0</div></div>
-          <button class="btn small green" id="saveAttendanceBtn">저장</button>
+        <div class="check-summary compact" id="checkSummary">
+          <div class="sum-top"><div class="summary-wrap"><div class="summary-line"><strong><span id="presentCount">0</span><small>/<span id="checkTotal">0</span>명</small></strong><span class="sum-rate" id="checkRate">0%</span></div><div class="status-breakdown" id="checkBreakdown">현장 0 · 온라인 0</div><div class="avatar-stack" id="checkAvatars" aria-label="출석한 사람"></div></div><button class="btn small green" id="saveAttendanceBtn">저장</button></div>
+          <div class="sum-bar" aria-hidden="true"><span class="b-on" id="barOnsite" style="width:0"></span><span class="b-ol" id="barOnline" style="width:0"></span></div>
         </div>
         <div class="check-search-row">
-          <input id="checkSearch" placeholder="이름 또는 초성 검색" autocomplete="off" />
+          <div class="fl"><input id="checkSearch" placeholder=" " autocomplete="off" /><label for="checkSearch">이름 또는 초성 검색</label></div>
           <button class="btn clear-search" id="clearCheckSearchBtn" type="button">초기화</button>
         </div>
-        <div class="split-list">
+        <div class="chip-row" id="checkChips" role="group" aria-label="출석 명단 필터"></div>
+        <div id="checkEmpty"></div>
+        <div class="split-list" id="checkSplit" style="margin-top:8px">
           <div class="gender-box">
             <div class="gender-head">남</div>
             <div id="maleCheck"></div>
@@ -325,10 +745,10 @@
           <div class="legend"><span class="legend-item"><span class="badge gender-male"></span> 남자</span><span class="legend-item"><span class="badge gender-female"></span> 여자</span><span class="legend-item"><span class="badge freshman"></span> 신입</span><span class="legend-item"><span class="badge new"></span> 새신자</span><span class="legend-item"><span class="badge married"></span> 기혼자</span></div>
           <label class="label" for="historyYear">연도 선택</label>
           <select id="historyYear"></select>
-          <button class="btn ghost" id="exportExcelBtn" type="button" style="margin-top:10px">📥 엑셀로 내보내기 (선택 연도)</button>
+          <button class="btn ghost" id="exportExcelBtn" type="button" style="margin-top:10px">엑셀로 내보내기 (선택 연도)</button>
           <div style="height:12px"></div>
-          <div id="historyMonthGrid" class="month-grid history-month-grid"></div>
-          <div class="check-search-row"><input id="historySearch" placeholder="이름 또는 초성 검색" autocomplete="off" /><button class="btn clear-search" id="clearHistorySearchBtn" type="button">초기화</button></div>
+          <div id="historyMonthGrid" class="hc-track" role="listbox" aria-label="월 선택"></div><div id="historyMonthDots" class="hc-dots" aria-hidden="true"></div>
+          <div class="check-search-row"><div class="fl"><input id="historySearch" placeholder=" " autocomplete="off" /><label for="historySearch">이름 또는 초성 검색</label></div><button class="btn clear-search" id="clearHistorySearchBtn" type="button">초기화</button></div>
         </div>
         <div id="historyList"></div>
       </section>
@@ -338,6 +758,15 @@
           <h2 class="title">기간 출석률</h2>
           <p class="sub">선택한 시작 주차부터 종료 주차까지 저장된 출석 기록을 기준으로 계산합니다.</p>
           <div class="legend"><span class="legend-item"><span class="badge gender-male"></span> 남자</span><span class="legend-item"><span class="badge gender-female"></span> 여자</span><span class="legend-item"><span class="badge freshman"></span> 신입</span><span class="legend-item"><span class="badge new"></span> 새신자</span><span class="legend-item"><span class="badge married"></span> 기혼자</span></div>
+          <label class="label">기간</label>
+          <div class="chip-row" id="rateQuick" role="group" aria-label="기간 빠른 선택">
+            <button class="filter-btn" type="button" data-range="month">이번 달</button>
+            <button class="filter-btn" type="button" data-range="3m">최근 3개월</button>
+            <button class="filter-btn active" type="button" data-range="year">올해</button>
+            <button class="filter-btn" type="button" data-range="custom">직접 선택</button>
+          </div>
+          <button class="range-display" id="rateRangeLabel" type="button" aria-expanded="false" aria-controls="rateCustom"><span id="rateRangeText">-</span><small>변경</small></button>
+          <div id="rateCustom" hidden>
           <label class="label">시작 주차</label>
           <div class="session-bar">
             <select id="rateStartYear"></select>
@@ -349,6 +778,7 @@
             <select id="rateEndYear"></select>
             <select id="rateEndMonth"></select>
             <select id="rateEndWeek"></select>
+          </div>
           </div>
           <div style="height:12px"></div>
           <button class="btn" id="calcRateBtn">출석률 계산</button>
@@ -378,7 +808,7 @@
             <button class="filter-btn" type="button" data-rate-sort="desc">출석률 높은순</button>
             <button class="filter-btn" type="button" data-rate-sort="asc">출석률 낮은순</button>
           </div>
-          <div class="check-search-row"><input id="rateSearch" placeholder="이름 또는 초성 검색" autocomplete="off" /><button class="btn clear-search" id="clearRateSearchBtn" type="button">초기화</button></div>
+          <div class="check-search-row"><div class="fl"><input id="rateSearch" placeholder=" " autocomplete="off" /><label for="rateSearch">이름 또는 초성 검색</label></div><button class="btn clear-search" id="clearRateSearchBtn" type="button">초기화</button></div>
         </div>
         <div id="rateResult"></div>
       </section>
@@ -422,7 +852,8 @@
             <button class="btn" id="exportBackupBtn" type="button">데이터 백업하기</button>
             <button class="btn ghost" id="importBackupBtn" type="button">백업 불러오기</button>
             <input id="backupFileInput" class="file-hidden" type="file" accept="application/json,.json" />
-            <button class="btn danger" id="clearAllDataBtn" type="button">전체 데이터 초기화</button>
+            <button class="btn danger hold-btn" id="clearAllDataBtn" type="button" aria-describedby="holdHint"><span class="hold-fill"></span><span class="hold-label">길게 눌러 전체 초기화</span></button>
+            <div class="hint" id="holdHint" style="margin-top:-4px;text-align:center">2초 동안 누르고 있으면 모든 명단과 출석 기록이 지워져요.</div>
           </div>
           <div class="backup-warning">
             GitHub에는 앱 코드만 올리고, JSON 백업 파일은 올리지 마세요. Firebase 연결 후에도 중요한 시점에는 파일 백업을 따로 받아두면 안전합니다.
@@ -432,41 +863,46 @@
     </main>
   </div>
   <div class="toast" id="toast"></div>
+  <div class="sheet-overlay" id="uiSheet" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-handle"></div>
+      <h3 id="sheetTitle"></h3>
+      <div id="sheetBody"></div>
+      <div class="sheet-actions" id="sheetActions"><button class="btn ghost" id="sheetCancel" type="button">취소</button><button class="btn" id="sheetOk" type="button">확인</button></div>
+    </div>
+  </div>
+  <div class="snackbar" id="snackbar" role="status" aria-live="polite"><span class="sn-msg"></span><button class="sn-undo" type="button">되돌리기</button></div>
+  <div class="check-burst" id="checkBurst" aria-hidden="true"><div class="cb-circle"><svg width="44" height="44" viewBox="0 0 52 52"><path d="M14 27l8 8 16-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="cb-text">저장했어요</div></div>
 
 
   <div id="attendanceCalendarModal" class="attendance-modal-overlay" aria-hidden="true">
-    <div class="attendance-modal" role="dialog" aria-modal="true" aria-labelledby="calendarPersonTitle">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px">
+    <div class="attendance-modal calc-modal" role="dialog" aria-modal="true" aria-labelledby="calendarPersonTitle">
+      <div class="calc-handle"></div>
+      <div class="calc-head">
         <div>
-          <h2 id="calendarPersonTitle" class="title" style="margin-bottom:4px">출석일자</h2>
-          <p id="calendarPersonSub" class="sub" style="margin:0">개인 출석 달력</p>
+          <div class="calc-kicker" id="calendarPersonSub">출석일자</div>
+          <h2 id="calendarPersonTitle" class="calc-name">출석일자</h2>
         </div>
-        <button id="closeCalendarBtn" class="icon-btn" type="button" style="min-width:42px">닫기</button>
+        <div class="calc-year">
+          <button type="button" id="calYearPrev" aria-label="이전 연도">‹</button>
+          <span id="calYearLabel">2026년</span>
+          <button type="button" id="calYearNext" aria-label="다음 연도">›</button>
+          <select id="calendarYear" hidden></select>
+        </div>
       </div>
-      <div class="calendar-toolbar">
-        <select id="calendarYear"></select>
+      <div id="calendarMonthSummary" class="calc-summary"></div>
+      <div class="calc-seg" role="group" aria-label="반기 선택">
+        <button id="calendarFirstHalfBtn" type="button">상반기 1~6월</button>
+        <button id="calendarSecondHalfBtn" type="button">하반기 7~12월</button>
       </div>
-      <div class="calendar-half-tabs">
-        <button id="calendarFirstHalfBtn" class="filter-btn active" type="button">상반기 1~6월</button>
-        <button id="calendarSecondHalfBtn" class="filter-btn" type="button">하반기 7~12월</button>
+      <div id="calendarWarning" class="calendar-warning hidden">수정 모드예요. 칸을 탭하면 현장 → 온라인 → 미출석 순으로 바뀌어요. 엑셀 기록과 비교하며 입력해 주세요.</div>
+      <div id="calendarMonthHeader" hidden></div>
+      <div id="calendarDays" class="calc-grid"></div>
+      <p class="calc-note">일요일 출석만 표시해요. 5주가 없는 달은 빈칸으로 둬요.</p>
+      <div class="calc-bar">
+        <button id="calendarEditBtn" class="btn ghost" type="button">수정 모드</button>
+        <button id="calendarCloseBottomBtn" class="btn calc-close" type="button">닫기</button>
       </div>
-      <div class="calendar-status-legend">
-        <span><i class="cal-dot onsite"></i>현장</span>
-        <span><i class="cal-dot online"></i>온라인</span>
-        <span><i class="cal-dot absent"></i>미출석</span>
-        <span><i class="cal-dot"></i>기록 없음</span>
-      </div>
-      <div id="calendarWarning" class="calendar-warning hidden">수정 모드입니다. 기존 출석 기록이 변경될 수 있으니 엑셀 기록과 비교하여 정확히 입력해 주세요.</div>
-      <div id="calendarMonthSummary" class="calendar-month-summary"></div>
-      <div class="calendar-edit-bar">
-        <button id="calendarEditBtn" class="btn ghost" type="button">수정하기</button>
-        <button id="calendarCloseBottomBtn" class="btn ghost" type="button">닫기</button>
-      </div>
-      <div class="calendar-grid">
-        <div id="calendarMonthHeader" class="calendar-weekdays"></div>
-        <div id="calendarDays" class="calendar-days"></div>
-      </div>
-      <p class="calendar-note">일요일 출석만 표시합니다. 칸을 선택하면 해당 월/주차 출석 기록에 반영됩니다. 수정 모드에서만 변경할 수 있습니다.</p>
     </div>
   </div>
 
@@ -490,6 +926,7 @@
     const firebaseDb = getFirestore(firebaseApp);
     const CLOUD_DOC_REF = doc(firebaseDb, "attendanceApps", "anablepo");
 
+    const safeStore = { getItem(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, setItem(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
     const STORAGE_KEY = 'attendanceAppV1';
     const BACKUP_META_KEY = 'attendanceAppBackupMetaV1';
     const now = new Date();
@@ -796,17 +1233,14 @@
       if(!appUnlocked){ toast('승인된 계정으로 로그인해 주세요.'); return; }
       if(!file) return;
       const reader=new FileReader();
-      reader.onload=()=>{
+      reader.onload=async ()=>{
         try{
           const parsed=JSON.parse(reader.result);
           const nextState=normalizeImportedState(parsed);
           if(!nextState){ toast('백업 파일 형식이 맞지 않습니다.'); return; }
           const countPeople=nextState.people.length;
           const countSessions=Object.keys(nextState.sessions || {}).length;
-          if(!confirm(`백업 파일을 불러오면 현재 저장된 데이터가 교체됩니다.\
-\
-불러올 데이터: 등록 ${countPeople}명 / 주차 기록 ${countSessions}개\
-진행할까요?`)) return;
+          if(!(await sheetConfirm(`현재 저장된 데이터가 백업 파일 내용으로 바뀌어요.\n\n불러올 데이터: 등록 ${countPeople}명 / 주차 기록 ${countSessions}개`,{title:'백업 불러오기', okText:'불러오기'}))) return;
           state=nextState;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           backupMeta.lastImportedAt = new Date().toISOString();
@@ -824,9 +1258,7 @@
     }
     function clearAllData(){
       if(!appUnlocked){ toast('승인된 계정으로 로그인해 주세요.'); return; }
-      if(!confirm('정말 모든 등록 명단과 출석 기록을 초기화할까요?')) return;
-      const word=prompt('전체 데이터를 삭제하려면 아래에 초기화 라고 입력해 주세요.');
-      if(word !== '초기화'){ toast('초기화를 취소했습니다.'); return; }
+      const snap=JSON.stringify(state);
       state={ people:[], sessions:{} };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       selectedStatsMonth=null;
@@ -834,10 +1266,133 @@
       resetForm();
       renderAll();
       scheduleCloudSave();
-      toast('전체 데이터가 초기화되었습니다.');
+      snackbar('전체 데이터를 초기화했어요.', ()=>{ state=JSON.parse(snap); saveState(); });
     }
 
     function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+
+    // ===== UI 패턴: 바텀 시트 / 스낵바 / 저장 체크 / 빈 화면 =====
+    let sheetResolve=null;
+    function closeSheet(result){
+      const ov=document.getElementById('uiSheet');
+      ov.classList.remove('open'); ov.setAttribute('aria-hidden','true');
+      const r=sheetResolve; sheetResolve=null; if(r) r(result);
+    }
+    function openSheet({title='', html='', okText='확인', cancelText='취소', danger=false, hideOk=false}={}){
+      if(sheetResolve){ const r=sheetResolve; sheetResolve=null; r(null); }
+      return new Promise(resolve=>{
+        sheetResolve=resolve;
+        document.getElementById('sheetTitle').textContent=title;
+        const body=document.getElementById('sheetBody');
+        body.innerHTML=html;
+        const ok=document.getElementById('sheetOk');
+        ok.textContent=okText; ok.hidden=hideOk;
+        ok.className='btn'+(danger?' danger-solid':'');
+        document.getElementById('sheetCancel').textContent=cancelText;
+        document.getElementById('sheetActions').classList.toggle('single',hideOk);
+        const ov=document.getElementById('uiSheet');
+        ov.classList.add('open'); ov.setAttribute('aria-hidden','false');
+        setTimeout(()=>{ const f=body.querySelector('input:not([type=radio]),select'); (f||ok.hidden?document.getElementById('sheetCancel'):ok).focus?.(); if(f) f.focus(); },60);
+      });
+    }
+    function sheetValues(){
+      const vals={};
+      document.querySelectorAll('#sheetBody [data-field]').forEach(el=>{
+        if(el.type==='radio'){ if(el.checked) vals[el.dataset.field]=el.value; }
+        else vals[el.dataset.field]=el.value;
+      });
+      return vals;
+    }
+    async function sheetConfirm(message,{title='확인', okText='확인', danger=false}={}){
+      const r=await openSheet({title, okText, danger, html:`<p class="sheet-msg">${escapeHtml(message).replace(/\n/g,'<br>')}</p>`});
+      return !!r;
+    }
+    let snackTimer=null, snackUndo=null;
+    function snackbar(msg, undo){
+      const el=document.getElementById('snackbar');
+      el.querySelector('.sn-msg').textContent=msg;
+      snackUndo=undo||null;
+      el.querySelector('.sn-undo').hidden=!undo;
+      el.classList.add('show');
+      clearTimeout(snackTimer);
+      snackTimer=setTimeout(()=>{ el.classList.remove('show'); snackUndo=null; }, 3500);
+    }
+    function showCheckBurst(text='저장했어요'){
+      const el=document.getElementById('checkBurst');
+      el.querySelector('.cb-text').textContent=text;
+      el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+      clearTimeout(showCheckBurst.t); showCheckBurst.t=setTimeout(()=>el.classList.remove('show'),1100);
+    }
+    function firstUseHtml(){
+      return `<div class="first-use"><div class="fu-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg></div><div class="fu-title">아직 등록된 명단이 없어요</div><div class="fu-sub">첫 명단을 등록하면 출석 체크를 시작할 수 있어요.</div><button class="btn" type="button" onclick="showPage('register')">첫 명단 등록하기</button></div>`;
+    }
+    function setupHold(btn, onDone, ms=2000){
+      if(!btn) return;
+      let t=null;
+      btn.style.setProperty('--hold-ms', ms+'ms');
+      const start=()=>{ if(t) return; btn.classList.add('holding'); t=setTimeout(()=>{ t=null; btn.classList.remove('holding'); onDone(); }, ms); };
+      const stop=()=>{ if(!t) return; clearTimeout(t); t=null; btn.classList.remove('holding'); toast('끝까지 누르고 있어야 초기화돼요.'); };
+      btn.addEventListener('pointerdown',e=>{ e.preventDefault(); start(); });
+      ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,stop));
+      btn.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ') && !e.repeat){ e.preventDefault(); start(); } });
+      btn.addEventListener('keyup',e=>{ if(e.key==='Enter'||e.key===' ') stop(); });
+      btn.addEventListener('contextmenu',e=>e.preventDefault());
+    }
+
+    // ===== 새 패턴: 기록 계산 / 카운트업 / 모두 체크 / 상세 시트 =====
+    function pastKeysFor(p){
+      return allPossibleSessionKeys().filter(k=>{ const d=sessionDateFromKey(k); return d && dateOnly(d)<=todayOnly(); }).sort((a,b)=>keyOrder(a)-keyOrder(b));
+    }
+    function personWeekHistory(p,n){
+      const keys=pastKeysFor(p).filter(k=>isRosterTargetForSession(p,k)).slice(-n);
+      const out=keys.map(k=>getAttendanceStatus(state.sessions[k],p.id));
+      while(out.length<n) out.unshift(null);
+      return out;
+    }
+    function personYearHeat(p,year){
+      const cells=[];
+      for(let m=1;m<=12;m++) validWeeksForMonth(year,m).forEach(w=>{
+        const k=sessionKey(year,m,w); const d=sessionDateFromKey(k);
+        const future=!d || dateOnly(d)>todayOnly();
+        const st=(future || !isRosterTargetForSession(p,k)) ? 'pre' : getAttendanceStatus(state.sessions[k],p.id);
+        cells.push({k,st,label:`${m}월 ${sundayDayForWeek(year,m,w)}일`});
+      });
+      return cells;
+    }
+    function countTo(el,target){
+      if(!el) return;
+      const from=Number(el.dataset.v||el.textContent)||0;
+      el.dataset.v=target;
+      if(from===target || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ el.textContent=target; return; }
+      const t0=performance.now(), dur=450;
+      cancelAnimationFrame(el._raf);
+      const step=t=>{ const k=Math.max(0,Math.min(1,(t-t0)/dur)); el.textContent=Math.round(from+(target-from)*(1-Math.pow(1-k,3))); if(k<1) el._raf=requestAnimationFrame(step); };
+      el._raf=requestAnimationFrame(step);
+    }
+    function caughtUpHtml(){
+      const bits=[[2,10,'#3B82F6',20],[62,4,'#F59E0B',-30],[66,54,'#2F6BFF',45],[4,60,'#9B7BE3',10],[32,-2,'#F472B6',60],[72,30,'#14B8A6',-15],[-4,34,'#F59E0B',35],[36,70,'#3B82F6',-40]];
+      return `<div class="caught-up"><div class="cu-art" aria-hidden="true">${bits.map(([x,y,c,r],i)=>`<i style="left:${x}px;top:${y}px;background:${c};transform:rotate(${r}deg);animation-delay:${i*40}ms"></i>`).join('')}<div class="cu-core"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div><div class="cu-title">모두 체크했어요</div><div class="cu-sub">미출석으로 남은 사람이 없어요. 저장만 누르면 돼요.</div></div>`;
+    }
+    function personDetailSheetHtml(p){
+      const year=now.getFullYear();
+      const heat=personYearHeat(p,year);
+      const done=heat.filter(c=>c.st!=='pre');
+      const att=done.filter(c=>c.st!=='absent').length;
+      const rate=done.length?Math.round(att/done.length*100):0;
+      const wk=personWeekHistory(p,8);
+      const W=320,H=44;
+      const pts=wk.map((x,i)=>x===null?null:{x:10+i*((W-20)/7), y: x==='onsite'?8:(x==='online'?20:36), c: x==='onsite'?'#2F6BFF':(x==='online'?'#9B7BE3':'#A3A9B6')});
+      const line=pts.filter(Boolean).map(q=>`${q.x},${q.y}`).join(' ');
+      const spark=`<svg role="img" aria-label="최근 8주 출석 흐름" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block;margin-top:6px">${line?`<polyline points="${line}" fill="none" stroke="#2F6BFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`:''}${pts.filter(Boolean).map(q=>`<circle cx="${q.x}" cy="${q.y}" r="4" fill="${q.c}"/>`).join('')}</svg>`;
+      const ev=[[personMembershipStartAt(p),'재적 시작'],[p.newRegisteredAt && hasNewcomerHistory(p)?p.newRegisteredAt:'','새신자 등록'],[p.newGraduatedAt,'새신자 수료'],[p.membershipChangedAt, p.membershipStatus==='left'?'이탈':'부서 이동']].filter(e=>e[0]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+      const tl=ev.length?ev.map(([d,t])=>`<div class="tl-item"><div class="tl-dot"><b></b><span></span></div><div class="tl-txt"><div>${t}</div><small>${formatDateText(d)}</small></div></div>`).join(''):'<div class="hint">기록된 이력이 없어요.</div>';
+      const detail=personDetailHtml(p).replace(/id="person-detail-[^"]*"/,'').replace('class="person-detail"','class="person-detail open sheet-detail"');
+      return `<div class="pd-head"><div class="pd-ring" style="background:conic-gradient(var(--primary) ${rate*3.6}deg, var(--soft-blue) 0)"><div><b>${rate}%</b><small>${year}년</small></div></div><div><div class="badges" style="margin:0">${renderBadges(p)}${renderRoleTeamBadges(p)}</div><div class="hint" style="margin-top:6px">올해 출석 ${att} / ${done.length}회</div></div></div>
+        <div class="pd-sec"><div class="pd-sec-h">최근 8주<small>위: 현장 · 가운데: 온라인 · 아래: 미출석</small></div>${spark}</div>
+        <div class="pd-sec"><div class="pd-sec-h">${year}년 주일 출석<small>${heat.length}주</small></div><div class="heat">${heat.map(c=>`<i class="${c.st}" title="${c.label} ${c.st==='pre'?'대상 아님·예정':statusLabel(c.st)}"></i>`).join('')}</div><div class="heat-legend"><span><i style="background:var(--primary)"></i>현장</span><span><i style="background:#9B7BE3"></i>온라인</span><span><i style="background:var(--heat-absent,#ECEEF2)"></i>미출석</span><span><i style="outline:1px solid #D5D9E2"></i>대상 아님·예정</span></div></div>
+        <div class="pd-sec"><div class="pd-sec-h">이력</div><div style="margin-top:8px">${tl}</div></div>
+        <details class="pd-more"><summary>자세한 정보와 관리</summary>${detail}</details>`;
+    }
     function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),1700); }
 
     function getChoseong(str){
@@ -1108,13 +1663,17 @@
       const note = (p.note||'').trim();
       const noteHtml = note ? `<div class="person-note">${escapeHtml(note)}</div>` : '';
       if(options.mode==='roster'){
-        return `<div class="person roster-person"><div class="roster-top"><div class="person-main"><span class="person-name">${escapeHtml(p.name)}</span>${badges}${roleTeamBadges}${noteHtml}</div><div class="actions"><button class="icon-btn" onclick="togglePersonDetail('${p.id}')">상세</button><button class="icon-btn del" onclick="deletePerson('${p.id}')">삭제</button></div></div>${personDetailHtml(p)}</div>`;
+        const wk=personWeekHistory(p,8);
+        const valid=wk.filter(x=>x);
+        const r8=valid.length ? Math.round(valid.filter(x=>x!=='absent').length/valid.length*100) : null;
+        const bars=wk.map(x=>`<i class="${x==='onsite'?'on':(x==='online'?'ol':(x?'':'na'))}" style="height:${x&&x!=='absent'?22:8}px"></i>`).join('');
+        return `<div class="person roster-person swipe-row" data-id="${p.id}"><div class="swipe-actions"><button type="button" class="sw-edit" onclick="editPerson('${p.id}')">수정</button><button type="button" class="sw-del" onclick="deletePerson('${p.id}')">삭제</button></div><div class="swipe-content" role="button" tabindex="0" aria-label="${escapeHtml(p.name)} 상세 보기" data-detail="${p.id}"><div class="person-main"><span class="person-name">${escapeHtml(p.name)}</span>${badges}${roleTeamBadges}${noteHtml}</div><span class="spark" title="최근 8주">${bars}</span><span class="rr-rate">${r8===null?'-':r8+'%'}</span></div></div>`;
       }
       if(options.mode==='check'){
         const key = selectedKey('check');
         const session = state.sessions[key];
         const status = getAttendanceStatus(session,p.id);
-        return `<div class="person attendance-person ${status}" onclick="cycleCurrentAttendance('${p.id}')"><div class="person-main"><span class="person-name">${escapeHtml(p.name)}</span>${badges}</div><button class="status-btn ${status}" type="button">${statusLabel(status)}</button></div>`;
+        return `<div class="person attendance-person ${status}"><div class="person-main"><span class="person-name">${escapeHtml(p.name)}</span>${badges}</div><div class="seg" role="group" aria-label="${escapeHtml(p.name)} 출석"><button type="button" class="seg-b${status==='onsite'?' on-onsite':''}" aria-pressed="${status==='onsite'}" onclick="setCurrentAttendance('${p.id}','onsite')">현장</button><button type="button" class="seg-b${status==='online'?' on-online':''}" aria-pressed="${status==='online'}" onclick="setCurrentAttendance('${p.id}','online')">온라인</button></div></div>`;
       }
       return '';
     }
@@ -1160,7 +1719,8 @@
       const people=applyRosterFilter(searched,filter);
       const totalForFilter=applyRosterFilter(state.people.slice(),filter).length;
       document.getElementById('rosterListTitle').textContent = rosterFilterLabel(filter);
-      document.getElementById('rosterListCount').textContent = `${people.length}명 / 전체 ${totalForFilter}명`;
+      document.getElementById('rosterListCount').innerHTML = `${people.length}명 / 전체 ${totalForFilter}명 <span class="swipe-hint">· 왼쪽으로 밀면 수정·삭제</span>`;
+      if(!state.people.length){ document.getElementById('rosterList').innerHTML=firstUseHtml(); return; }
       document.getElementById('rosterList').innerHTML = people.length ? people.map(p=>personRow(p,{mode:'roster'})).join('') : '<div class="empty">조건에 맞는 명단이 없습니다.</div>';
     }
     function renderCheck(){
@@ -1170,14 +1730,34 @@
       ensureSessionAttendance(session);
       if(!Array.isArray(session.rosterIds) || !session.rosterIds.length) session.rosterIds = activePeople().map(p=>p.id);
       const q=document.getElementById('checkSearch').value;
-      const people=sortedPeople().filter(isActiveMember).filter(p=>matches(p,q));
+      const activeAll=sortedPeople().filter(isActiveMember);
+      const absentCount=activeAll.filter(p=>getAttendanceStatus(session,p.id)==='absent').length;
+      const newCount=activeAll.filter(isActiveNewcomer).length;
+      const chips=[['all','전체',activeAll.length],['absent','미출석',absentCount],['new','새신자',newCount]];
+      const chipBox=document.getElementById('checkChips');
+      if(chipBox) chipBox.innerHTML=chips.map(([k,l,c])=>`<button class="filter-btn${checkChip===k?' active':''}" type="button" aria-pressed="${checkChip===k}" onclick="setCheckChip('${k}')">${l}<span class="cnt">${c}</span></button>`).join('');
+      const empty=!state.people.length;
+      const caught = !empty && checkChip==='absent' && absentCount===0;
+      document.getElementById('checkEmpty').innerHTML = empty ? firstUseHtml() : (caught ? caughtUpHtml() : '');
+      document.getElementById('checkSplit').hidden = empty || caught;
+      if(chipBox) chipBox.hidden = empty;
+      const people=activeAll.filter(p=>matches(p,q)).filter(p=> checkChip==='absent' ? getAttendanceStatus(session,p.id)==='absent' : (checkChip==='new' ? isActiveNewcomer(p) : true));
       const males=people.filter(p=>p.gender==='male');
       const females=people.filter(p=>p.gender==='female');
       const counts=sessionCounts(session);
-      document.getElementById('presentCount').textContent = counts.present;
+      countTo(document.getElementById('presentCount'), counts.present);
+      const presentPeople=activeAll.filter(p=>getAttendanceStatus(session,p.id)!=='absent');
+      const avCols=['#2F6BFF','#7A4BD6','#111318','#5B8CFF'];
+      const avBox=document.getElementById('checkAvatars');
+      if(avBox) avBox.innerHTML = presentPeople.slice(0,5).map((p,i)=>`<span style="background:${avCols[i%4]}" title="${escapeHtml(p.name)}">${escapeHtml(p.name.slice(-2,-1)||p.name.slice(0,1))}</span>`).join('') + (presentPeople.length>5?`<span style="background:#5B6170">+${presentPeople.length-5}</span>`:'');
       document.getElementById('checkTotal').textContent = activePeople().length;
       const breakdown=document.getElementById('checkBreakdown');
-      if(breakdown) breakdown.textContent = `현장 ${counts.onsite} · 온라인 ${counts.online}`;
+      if(breakdown) breakdown.textContent = `현장 ${counts.onsite} · 온라인 ${counts.online} · 미출석 ${Math.max(0,counts.total-counts.present)}`;
+      const tot=counts.total||0;
+      document.getElementById('checkRate').textContent = tot ? `${Math.round(counts.present/tot*100)}%` : '0%';
+      document.getElementById('barOnsite').style.width = tot ? `${counts.onsite/tot*100}%` : '0';
+      document.getElementById('barOnline').style.width = tot ? `${counts.online/tot*100}%` : '0';
+      updateWeekLabel();
       document.getElementById('maleCheck').innerHTML = males.length ? males.map(p=>personRow(p,{mode:'check'})).join('') : '<div class="empty">남자 명단 없음</div>';
       document.getElementById('femaleCheck').innerHTML = females.length ? females.map(p=>personRow(p,{mode:'check'})).join('') : '<div class="empty">여자 명단 없음</div>';
     }
@@ -1213,37 +1793,54 @@
         selectedHistoryMonth = monthly.some(m=>`${year}-${m.month}`===currentMonthId) ? currentMonthId : `${year}-${recordedMonths[0]?.month || 1}`;
       }
       if(grid){
+        const keepLeft=grid.scrollLeft;
+        let prevRate=null;
         grid.innerHTML=monthly.map(m=>{
-          const active=selectedHistoryMonth===`${year}-${m.month}` ? ' active' : '';
-          const rateText=m.available ? `${m.rate}%` : '기록 없음';
-          const meta=m.available ? `평균 출석 ${fmtCount(m.avgPresent)}/${fmtCount(m.avgTotal)}명<br>현장 ${fmtCount(m.avgOnsite)} · 온라인 ${fmtCount(m.avgOnline)}` : '기록 없음';
-          return `<button class="month-card${active}" onclick="selectHistoryMonth('${year}-${m.month}')"><div class="month-title">${m.month}월</div><div class="month-rate">${rateText}</div><div class="month-meta">${meta}</div></button>`;
+          const on=selectedHistoryMonth===`${year}-${m.month}`;
+          let delta='';
+          if(m.available){
+            if(prevRate!==null){ const d=m.rate-prevRate; delta = d>0 ? `<span class="hc-d up" aria-label="지난달보다 ${d}%p 높음">▲${d}</span>` : (d<0 ? `<span class="hc-d down" aria-label="지난달보다 ${-d}%p 낮음">▼${-d}</span>` : '<span class="hc-d">—</span>'); }
+            prevRate=m.rate;
+          }
+          const rateText=m.available ? `${m.rate}%` : '-';
+          const meta=m.available ? `평균 ${fmtCount(m.avgPresent)}/${fmtCount(m.avgTotal)}명` : '기록 없음';
+          const sub=m.available ? `현장 ${fmtCount(m.avgOnsite)} · 온라인 ${fmtCount(m.avgOnline)}` : '';
+          return `<button type="button" role="option" aria-selected="${on}" class="hc-card${on?' on':''}${m.available?'':' empty'}" data-m="${m.month}" onclick="selectHistoryMonth('${year}-${m.month}')"><div class="hc-top"><b>${m.month}월</b>${delta}</div><div class="hc-rate">${rateText}</div><div class="hc-bar"><i style="width:${m.available?m.rate:0}%"></i></div><div class="hc-meta">${meta}</div><div class="hc-sub">${sub}</div></button>`;
         }).join('');
+        const dots=document.getElementById('historyMonthDots');
+        if(dots) dots.innerHTML=monthly.map(m=>`<i class="${selectedHistoryMonth===`${year}-${m.month}`?'on':''}"></i>`).join('');
+        grid.scrollLeft=keepLeft;
+        centerHistoryMonth(!!grid.dataset.ready);
       }
       const selectedMonth=monthly.find(m=>`${year}-${m.month}`===selectedHistoryMonth) || monthly[0];
       const searchEl=document.getElementById('historySearch');
       const q=searchEl ? searchEl.value : '';
-      const weekCards=validWeeksForMonth(year,selectedMonth.month).map(week=>{
-        const key=sessionKey(year,selectedMonth.month,week);
-        const s=state.sessions[key];
-        if(s) ensureSessionAttendance(s);
-        const metric=metricForHistoryKey(key);
-        if(!metric){
-          return `<div class="session-card history-week-card no-session"><div class="session-line"><div><div class="session-title">${year}년 ${selectedMonth.month}월 ${week}주차</div><div class="session-meta">저장된 출석 기록이 없습니다.</div></div><div class="no-record">기록 없음</div></div></div>`;
-        }
-        const filtered=sortedPeople().filter(person=>isRosterTargetForSession(person,key)).filter(person=>matches(person,q));
-        const makeRow=(person)=>{
-          const status=s ? getAttendanceStatus(s,person.id) : 'absent';
-          return `<div class="history-person"><div class="person-main"><strong class="person-name">${escapeHtml(person.name)}</strong>${renderBadges(person)}</div><button class="status-btn ${status}" type="button" onclick="cycleHistoryAttendance('${key}','${person.id}')">${statusLabel(status)}</button></div>`;
-        };
-        const males=filtered.filter(person=>person.gender==='male');
-        const females=filtered.filter(person=>person.gender==='female');
-        const detail=`<div class="split-list detail-split"><div class="gender-box"><div class="gender-head">남 <span class="count">${males.length}명</span></div>${males.length?males.map(makeRow).join(''):'<div class="empty">남자 명단 없음</div>'}</div><div class="gender-box"><div class="gender-head">여 <span class="count">${females.length}명</span></div>${females.length?females.map(makeRow).join(''):'<div class="empty">여자 명단 없음</div>'}</div></div>`;
-        return `<div class="session-card history-week-card"><div class="session-line"><div><div class="session-title">${year}년 ${selectedMonth.month}월 ${week}주차</div><div class="session-meta">재적인원 ${metric.total}명 / 출석인원 ${metric.present}명<br>현장 ${metric.onsite}명 / 온라인 ${metric.online}명</div></div><button class="btn small secondary" onclick="toggleDetail('${key}')">상세 보기</button></div><div class="detail" id="detail-${key}">${detail}</div></div>`;
-      }).join('');
-      list.innerHTML=`<div class="card"><h2 class="title">${year}년 ${selectedMonth.month}월 주차별 출석 현황</h2><p class="sub">상세 보기를 누르면 해당 주차의 출석 여부를 직접 수정할 수 있습니다.</p>${weekCards}</div>`;
+      const ctWeeks=validWeeksForMonth(year,selectedMonth.month);
+      const ctKeys=ctWeeks.map(w=>sessionKey(year,selectedMonth.month,w));
+      const ctMetrics=ctKeys.map(k=>metricForHistoryKey(k));
+      ctKeys.forEach(k=>{ const ss=state.sessions[k]; if(ss) ensureSessionAttendance(ss); });
+      const ctPeople=sortedPeople().filter(person=>ctKeys.some(k=>isRosterTargetForSession(person,k))).filter(person=>matches(person,q));
+      const ctHead=`<tr><th class="ct-name" scope="col">이름</th>${ctWeeks.map(w=>`<th scope="col">${w}주<small>${sundayDayForWeek(year,selectedMonth.month,w)}일</small></th>`).join('')}</tr>`;
+      const ctBody=ctPeople.map(person=>`<tr><th class="ct-name" scope="row">${escapeHtml(person.name)}${renderBadges(person)}</th>${ctKeys.map((k,i)=>{
+        if(!ctMetrics[i]) return `<td><span class="ct-cell none" title="기록 없음">-</span></td>`;
+        if(!isRosterTargetForSession(person,k)) return `<td><span class="ct-cell none" title="대상 아님">·</span></td>`;
+        const st=getAttendanceStatus(state.sessions[k],person.id);
+        return `<td><button type="button" class="ct-cell ${st}" aria-label="${escapeHtml(person.name)} ${ctWeeks[i]}주차 ${statusLabel(st)}" onclick="cycleHistoryAttendance('${k}','${person.id}')">${st==='onsite'?'현':(st==='online'?'온':'')}</button></td>`;
+      }).join('')}</tr>`).join('');
+      const ctFoot=`<tr><th class="ct-name" scope="row">출석</th>${ctMetrics.map(m=>`<td class="ct-sum">${m?`${m.present}<small>/${m.total}</small>`:'-'}</td>`).join('')}</tr>`;
+      const todayD=todayOnly();
+      const weekCards=`<div class="hw-row" style="grid-template-columns:repeat(${ctWeeks.length},minmax(0,1fr))">${ctWeeks.map((w,i)=>{ const day=sundayDayForWeek(year,selectedMonth.month,w); const mt=ctMetrics[i]; const fut=new Date(year,selectedMonth.month-1,day)>todayD; const r=mt&&mt.total?Math.round(mt.present/mt.total*100):null; return `<div class="hw-card${mt?'':' none'}"><div class="hw-h">${w}주 · ${selectedMonth.month}/${day}</div><div class="hw-n">${mt?mt.present:'-'}<small>명</small></div><div class="hw-r">${mt?r+'%':(fut?'예정':'기록 없음')}</div></div>`; }).join('')}</div>`;
+      list.innerHTML=`<div class="card"><h2 class="title">${year}년 ${selectedMonth.month}월 출석표</h2><p class="sub">칸을 누르면 미출석 → 현장 → 온라인 순으로 바뀌어요.</p>${weekCards}<div class="ct-legend"><span><i style="background:#2F6BFF"></i>현장</span><span><i style="background:#9B7BE3"></i>온라인</span><span><i style="background:#ECEEF2"></i>미출석</span></div><div class="ct-wrap"><table class="ct"><thead>${ctHead}</thead><tbody>${ctBody||`<tr><td colspan="${ctWeeks.length+1}" class="empty">표시할 명단이 없습니다.</td></tr>`}</tbody><tfoot>${ctFoot}</tfoot></table></div></div>`;
     }
     window.selectHistoryMonth=function(id){ selectedHistoryMonth=id; renderHistory(); }
+    function centerHistoryMonth(smooth){
+      const grid=document.getElementById('historyMonthGrid'); if(!grid || !grid.clientWidth) return;
+      const sel=grid.querySelector('.hc-card.on'); if(!sel) return;
+      grid.dataset.ready='1';
+      const target=Math.max(0, sel.offsetLeft - grid.offsetLeft - (grid.clientWidth - sel.offsetWidth)/2);
+      const reduce=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      grid.scrollTo({left:target, behavior:(smooth && !reduce)?'smooth':'auto'});
+    }
     // ===== 엑셀(.xlsx) 내보내기: 외부 라이브러리 없이 직접 생성 =====
     const XLSX_CRC_TABLE=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
     function xlsxCrc32(bytes){ let c=0xFFFFFFFF; for(let i=0;i<bytes.length;i++) c=XLSX_CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
@@ -1423,9 +2020,12 @@
       if(sort==='desc') rows.sort((a,b)=>(b.rate-a.rate) || a.p.name.localeCompare(b.p.name,'ko'));
       else if(sort==='asc') rows.sort((a,b)=>(a.rate-b.rate) || a.p.name.localeCompare(b.p.name,'ko'));
       else rows.sort((a,b)=>a.p.name.localeCompare(b.p.name,'ko'));
-      const makeRateRow=(r)=>`<div class="rate-person roster-person"><div class="rate-person-top"><div class="rate-person-info"><span class="rate-person-name">${escapeHtml(r.p.name)}</span>${renderBadges(r.p)}${renderRoleTeamBadges(r.p)}</div><div class="rate-person-stat">${r.attended}/${r.total}회</div></div><div class="rate-status-line">현장 ${r.onsite} · 온라인 ${r.online} · 계산 주차 ${r.total}</div><div class="rate-percent"><div class="rate-percent-row"><strong>${r.rate}%</strong><div class="bar-wrap" style="flex:1"><div class="bar" style="width:${r.rate}%"></div></div></div></div></div>`;
+      const rankMap=new Map(allRows.slice().sort((a,b)=>(b.rate-a.rate)||a.p.name.localeCompare(b.p.name,'ko')).map((r,i)=>[r.p.id,i+1]));
+      const tierOf=r=>r.rate>=80?'hi':(r.rate>=50?'mid':'lo');
+      const tierText={hi:'80% 이상',mid:'50~79%',lo:'50% 미만'};
+      const makeRateRow=(r)=>`<div class="rank-row"><span class="rank-no">${rankMap.get(r.p.id)}</span><span class="tl tl-${tierOf(r)}" role="img" aria-label="${tierText[tierOf(r)]}"></span><div class="rank-main"><div class="rank-name">${escapeHtml(r.p.name)}${renderBadges(r.p)}${renderRoleTeamBadges(r.p)}</div><div class="bar-wrap"><div class="bar tier-${tierOf(r)}" style="width:${r.rate}%"></div></div><div class="rate-status-line">현장 ${r.onsite} · 온라인 ${r.online}</div></div><div class="rank-val"><strong>${r.rate}%</strong><small>${r.attended}/${r.total}회</small></div></div>`;
       const filterTotal=allRows.length;
-      box.innerHTML=`<div class="card"><h2 class="title">출석률 결과</h2><p class="sub">기준 기록 ${sessions.length}개 · ${rateFilterLabel(filter)} ${rows.length}명 / 전체 ${filterTotal}명</p><div class="roster-list"><div class="roster-list-head"><span>${rateFilterLabel(filter)}</span><span>${sort==='desc'?'출석률 높은순':(sort==='asc'?'출석률 낮은순':'ㄱㄴㄷ순')}</span></div>${rows.length?rows.map(makeRateRow).join(''):'<div class="empty">조건에 맞는 명단이 없습니다.</div>'}</div></div>`;
+      box.innerHTML=`<div class="card"><h2 class="title">출석률 결과</h2><p class="sub">기준 기록 ${sessions.length}개 · ${rateFilterLabel(filter)} ${rows.length}명 / 전체 ${filterTotal}명</p><div class="tier-legend"><span><i class="tl tl-hi"></i>80% 이상</span><span><i class="tl tl-mid"></i>50~79%</span><span><i class="tl tl-lo"></i>50% 미만</span></div><div class="roster-list"><div class="roster-list-head"><span>${rateFilterLabel(filter)}</span><span>${sort==='desc'?'출석률 높은순':(sort==='asc'?'출석률 낮은순':'ㄱㄴㄷ순')}</span></div>${rows.length?rows.map(makeRateRow).join(''):'<div class="empty">조건에 맞는 명단이 없습니다.</div>'}</div></div>`;
     }
     function allPossibleSessionKeys(){
       const keys=new Set(Object.keys(state.sessions || {}));
@@ -1517,11 +2117,11 @@
       const segments=[]; let current=[];
       all.forEach(pt=>{ if(pt.p){ current.push(`${pt.x},${pt.y}`); } else { if(current.length>1) segments.push(current); current=[]; } });
       if(current.length>1) segments.push(current);
-      const color=metricKey==='newInflow'?'#22c55e':(metricKey==='absent'?'#94a3b8':(metricKey==='present'?'#16a34a':(metricKey==='total'?'#111827':'#2563eb')));
+      const color=metricKey==='newInflow'?'#22c55e':(metricKey==='absent'?'#94a3b8':(metricKey==='present'?'#2F6BFF':(metricKey==='total'?'#111827':'#2F6BFF')));
       const circles=all.filter(pt=>pt.p).map(pt=>`<circle cx="${pt.x}" cy="${pt.y}" r="4.5" fill="${color}"><title>${pt.label}: ${metricValueText(pt.p.value,metricKey)}</title></circle>`).join('');
       const polylines=segments.map(seg=>`<polyline points="${seg.join(' ')}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
       const grid=axis.map(v=>{ const y=padT+innerH*(1-v/yMax); return `<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="#e6eaf2" stroke-width="1"/><text x="${padL-8}" y="${y+4}" text-anchor="end" font-size="10" font-weight="800" fill="#7b8496">${v}${def.unit}</text>`; }).join('');
-      return `<div class="chart-wrap"><svg class="chart-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${title}">${grid}${polylines}${circles}</svg></div><div class="chart-axis-labels" style="grid-template-columns:repeat(${labels.length},1fr)">${labels.map(l=>`<span>${l}</span>`).join('')}</div>`;
+      return `<div class="chart-wrap"><svg class="chart-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${title}">${grid}${polylines}${circles}</svg>${all.map(pt=>`<button type="button" class="ch-hit" style="left:${(pt.x/w*100).toFixed(2)}%;width:${(innerW/w*100/Math.max(1,labels.length)).toFixed(2)}%" aria-label="${pt.label} ${pt.p?metricValueText(pt.p.value,metricKey):'기록 없음'}" onclick="this.parentNode.querySelectorAll('.ch-hit.on').forEach(b=>b!==this&&b.classList.remove('on'));this.classList.toggle('on')"><span class="ch-tip">${pt.label}<b>${pt.p?metricValueText(pt.p.value,metricKey):'기록 없음'}</b></span></button>`).join('')}</div><div class="chart-axis-labels" style="grid-template-columns:repeat(${labels.length},1fr)">${labels.map(l=>`<span>${l}</span>`).join('')}</div>`;
     }
     function renderMetricTabs(){
       return `<div class="metric-tabs">${Object.keys(STATS_METRICS).map(key=>`<button class="metric-tab${selectedStatsMetric===key?' active':''}" type="button" onclick="selectStatsMetric('${key}')">${STATS_METRICS[key].label}</button>`).join('')}</div>`;
@@ -1615,15 +2215,31 @@
         return `<div class="week-card"><div class="week-title"><span>${w.week}주차</span><span>${w.metric.rate}%</span></div><div class="week-meta">재적 ${w.metric.total}명 / 출석 ${w.metric.present}명 / 미출석 ${w.metric.absent}명<br>현장 ${w.metric.onsite} · 온라인 ${w.metric.online}</div></div>`;
       }).join('');
       const detailPanel=`<div class="card month-detail-panel open"><h2 class="title">${selectedMonth.month}월 주차별 상세</h2><p class="sub">위 월 카드 중 하나를 누르면 이 영역만 바뀝니다.</p>${renderMetricTabs()}<h3 class="mini-title">${selectedMonth.month}월 주차별 ${metricDef.label} 추이</h3>${makeMetricLineChart(weekMetricPoints,weekLabels,`${selectedMonth.month}월 주차별 ${metricDef.label} 추이`,selectedStatsMetric)}<div class="chart-legend"><span><span class="dot ${selectedStatsMetric==='newInflow'?'newflow':(selectedStatsMetric==='rate'?'rate':selectedStatsMetric)}"></span> ${metricDef.legend}</span></div><div style="height:8px"></div>${weekRows}</div>`;
-      box.innerHTML=summary+integratedChart+`<div class="card"><h2 class="title">월별 요약</h2><p class="sub">선택한 지표 중심으로 월별 카드가 바뀝니다. 월 카드를 누르면 아래에서 주차별 상세를 확인할 수 있습니다.</p><div class="month-grid">${cards}</div></div>`+detailPanel;
+      box.innerHTML=renderStatsKpi(monthly,year)+summary+integratedChart+`<div class="card"><h2 class="title">월별 요약</h2><p class="sub">선택한 지표 중심으로 월별 카드가 바뀝니다. 월 카드를 누르면 아래에서 주차별 상세를 확인할 수 있습니다.</p><div class="month-grid">${cards}</div></div>`+detailPanel;
+    }
+
+    function renderStatsKpi(monthly,year){
+      const fmt=v=>Number.isInteger(v)?String(v):String(Number(v.toFixed(1)));
+      const isNow=Number(year)===now.getFullYear();
+      const cand=monthly.filter(m=>m.available && (!isNow || m.month<=now.getMonth()+1));
+      if(!cand.length) return '';
+      const cur=cand[cand.length-1];
+      const prev=monthly.find(m=>m.month===cur.month-1);
+      const d=(a,b,unit)=>{ if(b===null||b===undefined) return '<div class="delta">지난달 기록 없음</div>'; const x=Math.round((a-b)*10)/10; if(x===0) return '<div class="delta">지난달과 같음</div>'; return `<div class="delta ${x>0?'up':'down'}">지난달보다 ${x>0?'+':''}${fmt(x)}${unit}</div>`; };
+      const pv=prev && prev.available;
+      return `<div class="card"><h2 class="title">${cur.month}월 한눈에 보기</h2><div class="kpi-row">
+        <div class="kpi"><div class="lab">출석률</div><div class="val">${cur.rate}%</div>${d(cur.rate, pv?prev.rate:null,'%p')}</div>
+        <div class="kpi"><div class="lab">주일 평균 출석</div><div class="val">${fmt(cur.avgPresent)}명</div>${d(cur.avgPresent, pv?prev.avgPresent:null,'명')}</div>
+        <div class="kpi"><div class="lab">새신자 유입</div><div class="val">${cur.newInflow}명</div>${d(cur.newInflow, prev?prev.newInflow:null,'명')}</div>
+      </div></div>`;
     }
     window.selectStatsMonth=function(id){ selectedStatsMonth=id; renderStats(); }
     window.selectStatsMetric=function(key){ selectedStatsMetric=key; renderStats(); }
     function escapeHtml(str){ return String(str||'').replace(/[&<>'"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
 
     window.togglePersonDetail=function(id){
-      const el=document.getElementById('person-detail-'+id);
-      if(el) el.classList.toggle('open');
+      const p=state.people.find(x=>x.id===id); if(!p) return;
+      openSheet({title:p.name, html:personDetailSheetHtml(p), hideOk:true, cancelText:'닫기'});
     }
 
     let calendarPersonId=null;
@@ -1689,41 +2305,53 @@
       const year=Number(document.getElementById('calendarYear').value || now.getFullYear());
       const months=calendarHalf===1 ? [1,2,3,4,5,6] : [7,8,9,10,11,12];
       const halfLabel=calendarHalf===1 ? '상반기' : '하반기';
-      document.getElementById('calendarPersonTitle').textContent = `${p.name} 출석일자`;
-      document.getElementById('calendarPersonSub').textContent = `${year}년 ${halfLabel} 일요일 출석 기록`;
-      document.getElementById('calendarEditBtn').textContent = calendarEditMode ? '수정 종료' : '수정하기';
-      document.getElementById('calendarEditBtn').className = calendarEditMode ? 'btn red' : 'btn ghost';
+      document.getElementById('calendarPersonTitle').textContent = p.name;
+      document.getElementById('calendarPersonSub').textContent = '출석일자';
+      const ysel=document.getElementById('calendarYear');
+      document.getElementById('calYearLabel').textContent = `${year}년`;
+      document.getElementById('calYearPrev').disabled = ysel.selectedIndex<=0;
+      document.getElementById('calYearNext').disabled = ysel.selectedIndex>=ysel.options.length-1;
+      const eb=document.getElementById('calendarEditBtn');
+      eb.textContent = calendarEditMode ? '수정 끝내기' : '수정 모드';
+      eb.className = 'btn ghost' + (calendarEditMode ? ' editing' : '');
+      eb.setAttribute('aria-pressed', String(calendarEditMode));
       document.getElementById('calendarWarning').classList.toggle('hidden', !calendarEditMode);
       document.getElementById('calendarFirstHalfBtn')?.classList.toggle('active', calendarHalf===1);
       document.getElementById('calendarSecondHalfBtn')?.classList.toggle('active', calendarHalf===2);
-      let onsite=0, online=0, absent=0, recordedWeeks=0;
+      const today=todayOnly();
+      const isFuture=(m,w)=>{ const d=sundayDayForWeek(year,m,w); return d && new Date(year,m-1,d)>today; };
+      let onsite=0, online=0, absent=0;
+      const per={};
       months.forEach(month=>{
+        per[month]={a:0,n:0};
         for(let w=1; w<=5; w++){
-          if(!sundayDayForWeek(year,month,w)) continue;
+          if(!sundayDayForWeek(year,month,w) || isFuture(month,w)) continue;
           const status=calendarStatusForWeek(year,month,w,p.id);
           if(status==='none') continue;
-          recordedWeeks++;
-          if(status==='onsite') onsite++;
-          else if(status==='online') online++;
+          per[month].n++;
+          if(status==='onsite'){ onsite++; per[month].a++; }
+          else if(status==='online'){ online++; per[month].a++; }
           else absent++;
         }
       });
-      document.getElementById('calendarMonthSummary').innerHTML = `<div class="stat-box"><div class="stat-label">현장</div><div class="stat-value">${onsite}</div></div><div class="stat-box"><div class="stat-label">온라인</div><div class="stat-value">${online}</div></div><div class="stat-box"><div class="stat-label">미출석</div><div class="stat-value">${absent}</div></div><div class="stat-box"><div class="stat-label">기록 주차</div><div class="stat-value">${recordedWeeks}</div></div>`;
-      document.getElementById('calendarMonthHeader').innerHTML = '<div>주차</div>' + months.map(m=>`<div>${m}월</div>`).join('');
-      const cells=[];
+      const tot=onsite+online+absent, att=onsite+online;
+      const rate=tot?Math.round(att/tot*100):0;
+      document.getElementById('calendarMonthSummary').innerHTML = `<div class="calc-rate"><b>${tot?rate+'%':'-'}</b><span>${halfLabel} ${att} / ${tot}회 출석</span></div><div class="calc-sbar"><i style="width:${tot?onsite/tot*100:0}%"></i><i style="width:${tot?online/tot*100:0}%"></i></div><div class="calc-legend"><span><i style="background:var(--primary)"></i>현장<em>${onsite}</em></span><span><i style="background:#9B7BE3"></i>온라인<em>${online}</em></span><span><i style="background:#D5D9E2"></i>미출석<em>${absent}</em></span></div>`;
+      const cells=['<div></div>', ...months.map(m=>`<div class="calc-mh">${m}월</div>`)];
+      const lab={onsite:'현장',online:'온라인',absent:'미출석',none:'기록 없음'};
       for(let w=1; w<=5; w++){
-        cells.push(`<div class="calendar-day calendar-week-label">${w}주</div>`);
+        cells.push(`<div class="calc-wk">${w}주</div>`);
         months.forEach(month=>{
           const day=sundayDayForWeek(year,month,w);
-          if(!day){
-            cells.push('<button class="calendar-day blank" type="button" disabled><div class="calendar-day-status">-</div></button>');
-            return;
-          }
+          if(!day){ cells.push('<div class="calc-cell blank" aria-hidden="true"></div>'); return; }
+          const fut=isFuture(month,w);
           const status=calendarStatusForWeek(year,month,w,p.id);
-          const cls=status==='none' ? '' : status;
-          cells.push(`<button class="calendar-day ${cls}${calendarEditMode?' editable':''}" type="button" onclick="cycleCalendarWeek(${month},${w})"><div class="calendar-day-num">${day}</div><div class="calendar-day-status">${calendarStatusText(status)}</div></button>`);
+          const cls=fut && status==='none' ? 'future' : status;
+          const text=cls==='future' ? '예정' : (lab[status]||'');
+          cells.push(`<button class="calc-cell ${cls}${calendarEditMode?' editable':''}" type="button" aria-label="${month}월 ${day}일 ${text}" onclick="cycleCalendarWeek(${month},${w})"><b>${day}</b><small>${text}</small></button>`);
         });
       }
+      cells.push('<div class="calc-ft lab">월별</div>', ...months.map(m=>`<div class="calc-ft">${per[m].n?per[m].a+'/'+per[m].n:'-'}</div>`));
       document.getElementById('calendarDays').innerHTML=cells.join('');
     }
     window.openPersonAttendanceCalendar=function(id){
@@ -1732,6 +2360,9 @@
       calendarPersonId=id;
       calendarEditMode=false;
       calendarHalf=(now.getMonth()+1)<=6 ? 1 : 2;
+      const sheetOv=document.getElementById('uiSheet');
+      calendarReturnTo=null;
+      if(sheetOv && sheetOv.classList.contains('open')){ calendarReturnTo=id; closeSheet(null); }
       const modal=document.getElementById('attendanceCalendarModal');
       if(!document.getElementById('calendarYear').options.length) fillCalendarSelectors();
       document.getElementById('calendarYear').value=now.getFullYear();
@@ -1745,7 +2376,10 @@
       calendarEditMode=false;
       calendarPersonId=null;
       renderAll();
+      const back=calendarReturnTo; calendarReturnTo=null;
+      if(back && state.people.some(x=>x.id===back)) setTimeout(()=>togglePersonDetail(back),60);
     }
+    let calendarReturnTo=null;
     window.cycleCalendarWeek=function(month,week){
       if(!calendarEditMode){ toast('수정하기를 먼저 눌러주세요.'); return; }
       const p=state.people.find(x=>x.id===calendarPersonId);
@@ -1782,11 +2416,13 @@
       toast(`${month}월 ${week}주차: ${next==='none' ? '기록 없음' : statusLabel(next)}`);
     }
 
-    window.completeNewcomer=function(id){
+    window.completeNewcomer=async function(id){
       const p=state.people.find(x=>x.id===id); if(!p) return;
       if(!p.isNew){ toast('현재 교육중인 새신자가 아닙니다.'); return; }
-      const date=prompt('새신자 수료일자를 입력해 주세요. 예: 2026-06-07', todayISO());
-      if(!date) return;
+      const r=await openSheet({title:`${p.name} 새신자 수료`, okText:'수료 처리', html:`<label class="label" for="sh-grad">수료일자</label><input id="sh-grad" type="date" data-field="date" value="${todayISO()}">`});
+      if(!r) return;
+      const date=sheetValues().date || r.date;
+      if(!date){ toast('수료일자를 입력해 주세요.'); return; }
       p.isNew=false;
       if(!p.newRegisteredAt) p.newRegisteredAt=todayISO();
       p.newGraduatedAt=date;
@@ -1794,25 +2430,23 @@
       toast('새신자 수료 처리되었습니다.');
     }
     window.graduateNewcomer=window.completeNewcomer;
-    window.changeMembership=function(id){
+    window.changeMembership=async function(id){
       const p=state.people.find(x=>x.id===id); if(!p) return;
-      const type=prompt('소속 상태를 입력해 주세요.\n1: 부서 이동\n2: 이탈', '1');
-      if(!type) return;
-      const status=String(type).trim()==='2' ? 'left' : 'moved';
-      const date=prompt('소속 변경일을 입력해 주세요. 예: 2026-12-31', todayISO());
-      if(!date) return;
-      const reason=prompt('사유를 입력해 주세요. 예: 결혼, 타교회 이동, 장기 미출석, 기타', status==='moved'?'결혼/부서 이동':'타교회 이동/이탈') || '';
-      const statusText = status==='moved' ? '부서 이동' : '이탈';
-      if(!confirm(`소속 상태를 ${statusText}로 변경하면 기간 출석률과 출석 통계 계산 기준이 달라질 수 있습니다.\n\n변경일: ${date}\n사유: ${reason.trim() || '-'}\n\n계속 진행할까요?`)) return;
+      const r=await openSheet({title:`${escapeHtml(p.name)} 소속 변경`, okText:'변경하기', html:`<div class="sheet-seg" role="radiogroup" aria-label="소속 상태"><label class="choice"><input type="radio" name="sh-st" data-field="status" value="moved" checked>부서 이동</label><label class="choice"><input type="radio" name="sh-st" data-field="status" value="left">이탈</label></div><label class="label" for="sh-date">변경일</label><input id="sh-date" type="date" data-field="date" value="${todayISO()}"><label class="label" for="sh-reason">사유</label><input id="sh-reason" data-field="reason" placeholder="예: 결혼, 타교회 이동, 장기 미출석"><div class="warning-hint">소속을 바꾸면 기간 출석률과 출석 통계 계산 기준이 달라질 수 있어요.</div>`});
+      if(!r) return;
+      const status=r.status==='left' ? 'left' : 'moved';
+      const date=r.date;
+      if(!date){ toast('변경일을 입력해 주세요.'); return; }
+      const reason=r.reason || '';
       p.membershipStatus=status;
       p.membershipChangedAt=date;
       p.membershipReason=reason.trim();
       saveState();
       toast(status==='moved'?'부서 이동 처리되었습니다.':'이탈 처리되었습니다.');
     }
-    window.restoreMembership=function(id){
+    window.restoreMembership=async function(id){
       const p=state.people.find(x=>x.id===id); if(!p) return;
-      if(!confirm(`${p.name}님을 재적 상태로 복구할까요?\n재적 복구 시 기간 출석률과 출석 통계 계산 기준이 다시 달라질 수 있습니다.`)) return;
+      if(!(await sheetConfirm(`${p.name}님을 재적 상태로 되돌릴까요?\n기간 출석률과 출석 통계 계산 기준이 다시 달라질 수 있어요.`,{title:'재적 복구', okText:'복구하기'}))) return;
       p.membershipStatus='active';
       p.membershipChangedAt='';
       p.membershipReason='';
@@ -1820,9 +2454,9 @@
       saveState();
       toast('재적 상태로 복구되었습니다.');
     }
-    window.restoreNewcomer=function(id){
+    window.restoreNewcomer=async function(id){
       const p=state.people.find(x=>x.id===id); if(!p) return;
-      if(!confirm(`${p.name}님을 새신자 교육중 상태로 복구할까요?`)) return;
+      if(!(await sheetConfirm(`${p.name}님을 새신자 교육중 상태로 되돌릴까요?`,{title:'교육중 복구', okText:'복구하기'}))) return;
       p.isNew=true;
       if(!p.newRegisteredAt) p.newRegisteredAt=todayISO();
       p.newGraduatedAt='';
@@ -1857,20 +2491,23 @@
       showPage('register');
       toast('수정할 내용을 입력해 주세요.');
     }
-    window.deletePerson=function(id){
+    window.deletePerson=async function(id){
       const p=state.people.find(x=>x.id===id); if(!p) return;
-      if(!confirm(`${p.name}님을 삭제할까요?
-기존 출석 기록에서도 제외됩니다.`)) return;
+      if(!(await sheetConfirm(`${p.name}님을 삭제할까요?\n지난 출석 기록에서도 빠져요.`,{title:'명단 삭제', okText:'삭제', danger:true}))) return;
+      const snap=JSON.stringify(state);
       state.people=state.people.filter(x=>x.id!==id);
       Object.values(state.sessions).forEach(s=>{ ensureSessionAttendance(s); s.rosterIds=s.rosterIds.filter(x=>x!==id); s.presentIds=s.presentIds.filter(x=>x!==id); if(s.attendanceStatus) delete s.attendanceStatus[id]; });
-      saveState(); toast('삭제되었습니다.');
+      saveState(); snackbar(`${p.name}님을 삭제했어요.`, ()=>{ state=JSON.parse(snap); saveState(); });
     }
     window.cycleCurrentAttendance=function(id){
       const key=selectedKey('check');
       const s=state.sessions[key];
-      const next=nextAttendanceStatus(getAttendanceStatus(s,id));
+      const prev=getAttendanceStatus(s,id);
+      const next=nextAttendanceStatus(prev);
       setAttendanceStatus(s,id,next);
       saveState();
+      const person=state.people.find(x=>x.id===id);
+      if(person) snackbar(`${person.name} → ${statusLabel(next)}`, ()=>{ setAttendanceStatus(s,id,prev); saveState(); });
     }
     window.toggleCurrentAttendance=window.cycleCurrentAttendance;
     window.toggleDetail=function(key){ document.getElementById('detail-'+key).classList.toggle('open'); }
@@ -1965,13 +2602,15 @@
       currentPage=page;
       document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===page));
       document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));
-      if(page==='rate') renderRate(false);
+      if(page==='history') requestAnimationFrame(()=>centerHistoryMonth(false));
+      if(page==='roster' && window.__sgReady) playStagger('roster');
+      if(page==='rate'){ if(window.__sgReady) staggerPending.rate=true; renderRate(false); }
       if(page==='stats') renderStats();
       window.scrollTo({top:0,behavior:'smooth'});
     }
 
     document.getElementById('tabs').addEventListener('click',e=>{ const btn=e.target.closest('.tab'); if(btn) showPage(btn.dataset.page); });
-    function savePersonFromForm(event){
+    async function savePersonFromForm(event){
       if(event && event.preventDefault) event.preventDefault();
       const name=document.getElementById('nameInput').value.trim();
       const gender=(document.querySelector('input[name="gender"]:checked') ? document.querySelector('input[name="gender"]:checked').value : undefined);
@@ -2000,7 +2639,7 @@
           const nextBasisText = membershipBasis==='existing'
             ? '기존 재적 인원 (해당 연도 1월 1일부터 계산)'
             : `신규 등록 인원 (${formatDateText(membershipStartAt)}부터 계산)`;
-          if(!confirm(`재적 기준을 변경하면 기간 출석률과 출석 통계 계산 기준이 달라질 수 있습니다.\n\n변경 후 기준: ${nextBasisText}\n\n그래도 저장할까요?`)) return;
+          if(!(await sheetConfirm(`재적 기준을 바꾸면 기간 출석률과 출석 통계 계산 기준이 달라질 수 있어요.\n\n바뀔 기준: ${nextBasisText}`,{title:'재적 기준 변경', okText:'저장하기'}))) return;
         }
       }
       const data={
@@ -2105,7 +2744,7 @@
     document.getElementById('rateSearch').addEventListener('input',()=>renderRate(false));
     document.getElementById('clearRateSearchBtn').addEventListener('click',()=>{ document.getElementById('rateSearch').value=''; renderRate(false); });
     ['checkYear','checkMonth','checkWeek'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{ renderCheck(); }));
-    document.getElementById('saveAttendanceBtn').addEventListener('click',()=>{ saveState(); toast('출석이 저장되었습니다.'); });
+    document.getElementById('saveAttendanceBtn').addEventListener('click',()=>{ saveState(); showCheckBurst('출석을 저장했어요'); });
     document.getElementById('historyYear').addEventListener('change',()=>{ selectedHistoryMonth=null; renderHistory(); });
     document.getElementById('exportExcelBtn')?.addEventListener('click',exportAttendanceExcel);
     document.getElementById('calcRateBtn').addEventListener('click',()=>renderRate(true));
@@ -2114,7 +2753,7 @@
     document.getElementById('exportBackupBtn').addEventListener('click',exportBackup);
     document.getElementById('importBackupBtn').addEventListener('click',()=>document.getElementById('backupFileInput').click());
     document.getElementById('backupFileInput').addEventListener('change',e=>{ importBackupFile(e.target.files[0]); e.target.value=''; });
-    document.getElementById('clearAllDataBtn').addEventListener('click',clearAllData);
+    setupHold(document.getElementById('clearAllDataBtn'), clearAllData);
     document.getElementById('firebaseLoginBtn')?.addEventListener('click',loginFirebase);
     document.getElementById('firebaseLogoutBtn')?.addEventListener('click',logoutFirebase);
     document.getElementById('cloudUploadBtn')?.addEventListener('click',()=>saveCloudNow(true));
@@ -2125,9 +2764,9 @@
     document.getElementById('closeCalendarBtn')?.addEventListener('click',closePersonAttendanceCalendar);
     document.getElementById('calendarCloseBottomBtn')?.addEventListener('click',closePersonAttendanceCalendar);
     document.getElementById('attendanceCalendarModal')?.addEventListener('click',e=>{ if(e.target.id==='attendanceCalendarModal') closePersonAttendanceCalendar(); });
-    document.getElementById('calendarEditBtn')?.addEventListener('click',()=>{
+    document.getElementById('calendarEditBtn')?.addEventListener('click',async ()=>{
       if(!calendarEditMode){
-        if(!confirm('기존 출석 기록이 변경될 수 있습니다. 엑셀 기록과 비교하여 정확히 입력해 주세요.\n\n수정 모드를 시작할까요?')) return;
+        if(!(await sheetConfirm('지난 출석 기록이 바뀔 수 있어요. 엑셀 기록과 비교하며 정확히 입력해 주세요.',{title:'수정 모드 시작', okText:'시작하기'}))) return;
         calendarEditMode=true;
       }else{
         calendarEditMode=false;
@@ -2135,14 +2774,207 @@
       renderPersonCalendar();
     });
     document.getElementById('calendarYear')?.addEventListener('change',renderPersonCalendar);
+    const stepCalYear=d=>{ const y=document.getElementById('calendarYear'); const i=y.selectedIndex+d; if(i<0||i>=y.options.length) return; y.selectedIndex=i; renderPersonCalendar(); };
+    document.getElementById('calYearPrev')?.addEventListener('click',()=>stepCalYear(-1));
+    document.getElementById('calYearNext')?.addEventListener('click',()=>stepCalYear(1));
     document.getElementById('calendarFirstHalfBtn')?.addEventListener('click',()=>{ calendarHalf=1; renderPersonCalendar(); });
     document.getElementById('calendarSecondHalfBtn')?.addEventListener('click',()=>{ calendarHalf=2; renderPersonCalendar(); });
 
+
+    // ===== UI 패턴: 출석 주차 스테퍼 / 필터 칩 / 기간 선택 / 시트 =====
+    let checkChip='all';
+    window.setCheckChip=function(k){ checkChip=k; renderCheck(); };
+    window.showPage=showPage;
+    function ensureYearOption(id,y){ const el=document.getElementById(id); if(el && ![...el.options].some(o=>Number(o.value)===y)){ const o=document.createElement('option'); o.value=y; o.textContent=y+'년'; el.appendChild(o); } }
+    function updateWeekLabel(){
+      const y=Number(document.getElementById('checkYear').value), m=Number(document.getElementById('checkMonth').value), w=Number(document.getElementById('checkWeek').value);
+      const day=sundayDayForWeek(y,m,w);
+      const main=document.getElementById('weekLabelMain'), sub=document.getElementById('weekLabelSub');
+      if(main) main.textContent=`${y}년 ${m}월 ${w}주차`;
+      if(sub) sub.textContent= day ? `${m}월 ${day}일 주일` : '이 주에는 주일이 없어요';
+    }
+    function checkWeekStep(dir){
+      let y=Number(document.getElementById('checkYear').value), m=Number(document.getElementById('checkMonth').value), w=Number(document.getElementById('checkWeek').value);
+      for(let i=0;i<12;i++){
+        w+=dir;
+        if(w>5){ w=1; m++; if(m>12){ m=1; y++; } }
+        if(w<1){ w=5; m--; if(m<1){ m=12; y--; } }
+        if(sundayDayForWeek(y,m,w)) break;
+      }
+      ensureYearOption('checkYear',y);
+      document.getElementById('checkYear').value=y; document.getElementById('checkMonth').value=m; document.getElementById('checkWeek').value=w;
+      renderCheck();
+    }
+    document.getElementById('weekPrev').addEventListener('click',()=>checkWeekStep(-1));
+    document.getElementById('weekNext').addEventListener('click',()=>checkWeekStep(1));
+    document.getElementById('weekLabel').addEventListener('click',e=>{ const pk=document.getElementById('checkPicker'); pk.hidden=!pk.hidden; e.currentTarget.setAttribute('aria-expanded',String(!pk.hidden)); });
+
+    function setSel(prefix,y,m,w){ ensureYearOption(prefix+'Year',y); document.getElementById(prefix+'Year').value=y; document.getElementById(prefix+'Month').value=m; document.getElementById(prefix+'Week').value=w; }
+    function updateRateRangeText(){
+      const g=id=>document.getElementById(id).value;
+      document.getElementById('rateRangeText').textContent=`${g('rateStartYear')}.${String(g('rateStartMonth')).padStart(2,'0')} ${g('rateStartWeek')}주 ~ ${g('rateEndYear')}.${String(g('rateEndMonth')).padStart(2,'0')} ${g('rateEndWeek')}주`;
+    }
+    function setRateRange(kind){
+      document.querySelectorAll('#rateQuick .filter-btn').forEach(b=>{ const on=b.dataset.range===kind; b.classList.toggle('active',on); b.setAttribute('aria-pressed',String(on)); });
+      const custom=document.getElementById('rateCustom');
+      if(kind==='custom'){ custom.hidden=false; document.getElementById('rateRangeLabel').setAttribute('aria-expanded','true'); updateRateRangeText(); return; }
+      const y=now.getFullYear(), m=now.getMonth()+1, w=getWeekOfMonth(now);
+      if(kind==='month'){ setSel('rateStart',y,m,1); setSel('rateEnd',y,m,w); }
+      if(kind==='3m'){ let sm=m-2, sy=y; if(sm<1){ sm+=12; sy--; } setSel('rateStart',sy,sm,1); setSel('rateEnd',y,m,w); }
+      if(kind==='year'){ setSel('rateStart',y,1,1); setSel('rateEnd',y,m,w); }
+      custom.hidden=true; document.getElementById('rateRangeLabel').setAttribute('aria-expanded','false');
+      updateRateRangeText();
+      renderRate(true);
+    }
+    document.querySelectorAll('#rateQuick .filter-btn').forEach(b=>b.addEventListener('click',()=>setRateRange(b.dataset.range)));
+    document.getElementById('rateRangeLabel').addEventListener('click',()=>setRateRange('custom'));
+    ['rateStartYear','rateStartMonth','rateStartWeek','rateEndYear','rateEndMonth','rateEndWeek'].forEach(id=>document.getElementById(id).addEventListener('change',updateRateRangeText));
+
+    document.getElementById('sheetOk').addEventListener('click',()=>closeSheet(sheetValues()));
+    document.getElementById('sheetCancel').addEventListener('click',()=>closeSheet(null));
+    document.getElementById('uiSheet').addEventListener('click',e=>{ if(e.target.id==='uiSheet') closeSheet(null); });
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape' && document.getElementById('uiSheet').classList.contains('open')) closeSheet(null); });
+    document.querySelector('#snackbar .sn-undo').addEventListener('click',()=>{ const f=snackUndo; snackUndo=null; document.getElementById('snackbar').classList.remove('show'); if(f){ f(); toast('되돌렸어요.'); } });
+
+    window.setCurrentAttendance=function(id,v){
+      const s=state.sessions[selectedKey('check')]; if(!s) return;
+      const prev=getAttendanceStatus(s,id);
+      const next= prev===v ? 'absent' : v;
+      setAttendanceStatus(s,id,next); saveState();
+      const person=state.people.find(x=>x.id===id);
+      if(person) snackbar(`${person.name} → ${statusLabel(next)}`, ()=>{ setAttendanceStatus(s,id,prev); saveState(); });
+    };
+    // 스와이프
+    (function(){
+      const list=document.getElementById('rosterList'); let st=null;
+      const closeAll=except=>list.querySelectorAll('.swipe-row.open').forEach(r=>{ if(r!==except) r.classList.remove('open'); });
+      list.addEventListener('pointerdown',e=>{ const c=e.target.closest('.swipe-content'); if(!c) return; st={c,row:c.parentNode,x:e.clientX,y:e.clientY,dx:0,open:c.parentNode.classList.contains('open'),moved:false}; });
+      list.addEventListener('pointermove',e=>{ if(!st) return; const dx=e.clientX-st.x, dy=e.clientY-st.y; if(!st.moved && Math.abs(dx)<8) return; if(!st.moved && Math.abs(dy)>Math.abs(dx)){ st=null; return; } st.moved=true; st.dx=dx; const base=st.open?-144:0; const x=Math.max(-160,Math.min(0,base+dx)); st.c.style.transition='none'; st.c.style.transform=`translateX(${x}px)`; });
+      const end=()=>{ if(!st) return; const s2=st; st=null; s2.c.style.transition=''; s2.c.style.transform=''; if(!s2.moved){ if(s2.open){ s2.row.classList.remove('open'); } else { closeAll(); togglePersonDetail(s2.c.dataset.detail); } return; } const base=s2.open?-144:0; const open=(base+s2.dx)<-60; closeAll(s2.row); s2.row.classList.toggle('open',open); };
+      list.addEventListener('pointerup',end); list.addEventListener('pointercancel',()=>{ if(st){ st.c.style.transition=''; st.c.style.transform=''; st=null; } });
+      list.addEventListener('keydown',e=>{ const c=e.target.closest('.swipe-content'); if(c && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); togglePersonDetail(c.dataset.detail); } });
+    })();
+    // 다크 모드
+    function applyTheme(t){
+      document.documentElement.dataset.theme=t;
+      const b=document.getElementById('themeBtn'); if(b){ b.setAttribute('aria-pressed',String(t==='dark')); b.setAttribute('aria-label', t==='dark'?'라이트 모드로 전환':'다크 모드로 전환'); }
+      const ic=document.getElementById('themeIcon');
+      if(ic) ic.innerHTML = t==='dark' ? '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" stroke="#FACC15"/>' : '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>';
+    }
+    applyTheme(safeStore.getItem('attendancePreviewTheme')==='dark'?'dark':'light');
+    document.getElementById('themeBtn').addEventListener('click',()=>{ const t=document.documentElement.dataset.theme==='dark'?'light':'dark'; safeStore.setItem('attendancePreviewTheme',t); applyTheme(t); });
+
+    // ===== 드롭다운 칩 필터 =====
+    (function(){
+      const configs={
+        roster:{after:'#roster .check-search-row', groups:[
+          {label:'성별', sel:'#rosterFilterRow [data-roster-gender]', def:'all', showKey:false},
+          {label:'구분', sel:'#rosterFilterRow [data-roster-status]', multi:true},
+          {label:'소속', sel:'#rosterFilterRow [data-roster-membership]', def:'active', showKey:true}]},
+        rate:{after:'#rate .check-search-row', groups:[
+          {label:'성별', sel:'#rateFilterRow [data-rate-gender]', def:'all', showKey:false},
+          {label:'구분', sel:'#rateFilterRow [data-rate-status]', multi:true},
+          {label:'소속', sel:'#rateFilterRow [data-rate-membership]', def:'active', showKey:true},
+          {label:'정렬', sel:'#rateSortRow [data-rate-sort]', def:'name', showKey:true}]}
+      };
+      const val=b=>Object.values(b.dataset)[0];
+      let menu=null, openChip=null;
+      function closeMenu(){ if(menu){ menu.remove(); menu=null; } if(openChip){ openChip.setAttribute('aria-expanded','false'); openChip=null; } }
+      function chipHtml(g){
+        const btns=[...document.querySelectorAll(g.sel)];
+        const act=btns.filter(b=>b.classList.contains('active'));
+        let text, on;
+        if(g.multi){ on=act.length>0; text= !act.length ? `<span class="dd-k">${g.label}</span>` : (act.length===1 ? act[0].textContent : `${act[0].textContent} 외 ${act.length-1}`); }
+        else { const a=act[0]||btns[0]; on= val(a)!==g.def; text= (!on && !g.showKey) ? `<span class="dd-k">${g.label}</span>` : (g.showKey && !on ? `<span class="dd-k">${g.label}</span> ${a.textContent}` : a.textContent); }
+        return {text,on};
+      }
+      function render(row,cfg){
+        row.innerHTML=cfg.groups.map((g,i)=>{ const c=chipHtml(g); return `<button type="button" class="dd-chip${c.on?' on':''}" data-gi="${i}" aria-haspopup="true" aria-expanded="false">${c.text}<span class="dd-car" aria-hidden="true">▾</span></button>`; }).join('');
+      }
+      function openMenu(chip,g,row,cfg){
+        closeMenu();
+        const btns=[...document.querySelectorAll(g.sel)];
+        menu=document.createElement('div'); menu.className='dd-menu'; menu.setAttribute('role','menu');
+        const draw=()=>{
+          menu.innerHTML=`<div class="dd-menu-h"><span>${g.label}${g.multi?' · 여러 개 선택':''}</span>${g.multi?'<button type="button" data-clear>모두 해제</button>':''}</div>`+
+            btns.map((b,i)=>{ const sel=b.classList.contains('active'); return `<button type="button" role="${g.multi?'menuitemcheckbox':'menuitemradio'}" aria-checked="${sel}" class="dd-item${sel?' sel':''}" data-i="${i}">${b.textContent}<span class="dd-box${g.multi?'':' dd-radio'}" aria-hidden="true">${g.multi&&sel?'✓':''}</span></button>`; }).join('');
+        };
+        draw();
+        menu.addEventListener('click',e=>{
+          e.stopPropagation();
+          if(e.target.closest('[data-clear]')){ btns.filter(b=>b.classList.contains('active')).forEach(b=>b.click()); draw(); render(row,cfg); return; }
+          const it=e.target.closest('.dd-item'); if(!it) return;
+          const b=btns[+it.dataset.i];
+          if(g.multi){ b.click(); draw(); render(row,cfg); const nc=row.querySelector(`[data-gi="${chip.dataset.gi}"]`); if(nc){ nc.setAttribute('aria-expanded','true'); openChip=nc; } }
+          else { if(!b.classList.contains('active')) b.click(); closeMenu(); render(row,cfg); }
+        });
+        document.body.appendChild(menu);
+        const r=chip.getBoundingClientRect();
+        const w=menu.offsetWidth;
+        menu.style.left=Math.max(12,Math.min(r.left, window.innerWidth-w-12))+'px';
+        const below=r.bottom+6, h=menu.offsetHeight;
+        menu.style.top=(below+h>window.innerHeight-8 ? Math.max(8,r.top-h-6) : below)+'px';
+        chip.setAttribute('aria-expanded','true'); openChip=chip;
+        const first=menu.querySelector('.dd-item'); if(first) first.focus({preventScroll:true});
+      }
+      Object.values(configs).forEach(cfg=>{
+        const anchor=document.querySelector(cfg.after); if(!anchor) return;
+        const row=document.createElement('div'); row.className='dd-row'; row.setAttribute('role','toolbar'); row.setAttribute('aria-label','필터');
+        anchor.after(row);
+        render(row,cfg);
+        row.addEventListener('click',e=>{
+          const chip=e.target.closest('.dd-chip'); if(!chip) return;
+          e.stopPropagation();
+          if(openChip && openChip.dataset.gi===chip.dataset.gi && openChip.parentNode===row){ closeMenu(); return; }
+          openMenu(chip,cfg.groups[+chip.dataset.gi],row,cfg);
+        });
+        const mo=new MutationObserver(()=>{ if(!menu) render(row,cfg); });
+        cfg.groups.forEach(g=>document.querySelectorAll(g.sel).forEach(b=>mo.observe(b,{attributes:true,attributeFilter:['class']})));
+      });
+      document.addEventListener('click',e=>{ if(menu && !menu.contains(e.target) && !e.target.closest('#rosterFilterRow,#rateFilterRow,#rateSortRow')) closeMenu(); });
+      document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeMenu(); });
+      window.addEventListener('scroll',closeMenu,{passive:true});
+      document.getElementById('tabs')?.addEventListener('click',closeMenu);
+    })();
+
+    // ===== 목록 스태거링 =====
+    const staggerLists={ roster:{box:'rosterList', row:'.roster-person'}, rate:{box:'rateResult', row:'.rank-row'} };
+    const staggerPending={roster:false, rate:false};
+    const reduceMotion=()=>window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const staggerIO = ('IntersectionObserver' in window) ? new IntersectionObserver(entries=>{
+      const hits=entries.filter(e=>e.isIntersecting).map(e=>e.target).sort((a,b)=>a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+      hits.forEach((el,i)=>{
+        staggerIO.unobserve(el);
+        el.classList.remove('sg-wait');
+        el.style.animationDelay=(Math.min(i,8)*40)+'ms'; el.classList.add('sg-in');
+      });
+    },{rootMargin:'0px 0px -16px 0px', threshold:0}) : null;
+    function playStagger(name){
+      const cfg=staggerLists[name]; const box=document.getElementById(cfg.box); if(!box) return;
+      const rows=[...box.querySelectorAll(cfg.row)];
+      if(!staggerIO || reduceMotion() || !rows.length) return;
+      rows.forEach(el=>{ el.classList.remove('sg-in'); el.classList.add('sg-wait'); staggerIO.observe(el); });
+    }
+    Object.entries(staggerLists).forEach(([name,cfg])=>{
+      const box=document.getElementById(cfg.box); if(!box) return;
+      new MutationObserver(()=>{ if(staggerPending[name]){ staggerPending[name]=false; playStagger(name); } }).observe(box,{childList:true});
+      box.addEventListener('animationend',ev=>{ const el=ev.target; if(el.matches && el.matches(cfg.row) && el.classList.contains('sg-in')){ el.classList.remove('sg-in'); el.style.animationDelay=''; } });
+    });
+    // 다시 뜨는 경우: 필터·정렬·기간·계산 (검색 입력, 출석 수정은 제외)
+    document.addEventListener('click',e=>{
+      if(e.target.closest('#rosterFilterRow')) staggerPending.roster=true;
+      if(e.target.closest('#rateFilterRow,#rateSortRow,#calcRateBtn,#rateQuick')) staggerPending.rate=true;
+    },true);
+    document.addEventListener('change',e=>{ if(e.target.closest('#rateCustom')) staggerPending.rate=true; },true);
+    window.__sgReady=true;
+    const setHdr=()=>{ const h=document.querySelector('header'); if(h) document.documentElement.style.setProperty('--hdr', h.offsetHeight+'px'); };
+    setHdr(); window.addEventListener('resize',setHdr);
     fillSelectors();
     document.getElementById('newRegisteredAt').value=todayISO();
     toggleNewDateField(false);
     renderAll();
     initializeFirebaseAuth();
+    setRateRange('year');
   </script>
 </body>
 </html>
