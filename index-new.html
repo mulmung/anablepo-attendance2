@@ -482,6 +482,16 @@
     @media (prefers-reduced-motion:reduce){.hc-card,.hc-dots i{transition:none}}
     :root[data-theme=dark] .hc-dots i{background:#2A3854}
     :root[data-theme=dark] .hc-dots i.on{background:var(--primary)}
+
+    /* ===== 목록 스태거링 (스크롤 진입 시 순서대로 fade up) ===== */
+    .sg-wait{opacity:0}
+    .sg-in{animation:sgUp .3s cubic-bezier(.22,1,.36,1) backwards}
+    @keyframes sgUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+    .sg-in .spark i{animation:sgBar .36s cubic-bezier(.22,1,.36,1) backwards;animation-delay:inherit;transform-origin:bottom}
+    @keyframes sgBar{from{transform:scaleY(0)}}
+    .sg-in .bar{animation:sgFill .5s cubic-bezier(.22,1,.36,1) backwards;animation-delay:inherit;transform-origin:left}
+    @keyframes sgFill{from{transform:scaleX(0)}}
+    @media (prefers-reduced-motion:reduce){.sg-wait{opacity:1}.sg-in,.sg-in .spark i,.sg-in .bar{animation:none}}
     /* ===== 새 패턴 3화면 ===== */
     .avatar-stack{display:flex;align-items:center;margin-top:8px}
     .avatar-stack span{width:28px;height:28px;border-radius:14px;border:2px solid var(--fill);margin-left:-7px;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
@@ -2593,7 +2603,8 @@
       document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===page));
       document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));
       if(page==='history') requestAnimationFrame(()=>centerHistoryMonth(false));
-      if(page==='rate') renderRate(false);
+      if(page==='roster' && window.__sgReady) playStagger('roster');
+      if(page==='rate'){ if(window.__sgReady) staggerPending.rate=true; renderRate(false); }
       if(page==='stats') renderStats();
       window.scrollTo({top:0,behavior:'smooth'});
     }
@@ -2925,6 +2936,37 @@
       window.addEventListener('scroll',closeMenu,{passive:true});
       document.getElementById('tabs')?.addEventListener('click',closeMenu);
     })();
+
+    // ===== 목록 스태거링 =====
+    const staggerLists={ roster:{box:'rosterList', row:'.roster-person'}, rate:{box:'rateResult', row:'.rank-row'} };
+    const staggerPending={roster:false, rate:false};
+    const reduceMotion=()=>window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const staggerIO = ('IntersectionObserver' in window) ? new IntersectionObserver(entries=>{
+      const hits=entries.filter(e=>e.isIntersecting).map(e=>e.target).sort((a,b)=>a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+      hits.forEach((el,i)=>{
+        staggerIO.unobserve(el);
+        el.classList.remove('sg-wait');
+        el.style.animationDelay=(Math.min(i,8)*40)+'ms'; el.classList.add('sg-in');
+      });
+    },{rootMargin:'0px 0px -16px 0px', threshold:0}) : null;
+    function playStagger(name){
+      const cfg=staggerLists[name]; const box=document.getElementById(cfg.box); if(!box) return;
+      const rows=[...box.querySelectorAll(cfg.row)];
+      if(!staggerIO || reduceMotion() || !rows.length) return;
+      rows.forEach(el=>{ el.classList.remove('sg-in'); el.classList.add('sg-wait'); staggerIO.observe(el); });
+    }
+    Object.entries(staggerLists).forEach(([name,cfg])=>{
+      const box=document.getElementById(cfg.box); if(!box) return;
+      new MutationObserver(()=>{ if(staggerPending[name]){ staggerPending[name]=false; playStagger(name); } }).observe(box,{childList:true});
+      box.addEventListener('animationend',ev=>{ const el=ev.target; if(el.matches && el.matches(cfg.row) && el.classList.contains('sg-in')){ el.classList.remove('sg-in'); el.style.animationDelay=''; } });
+    });
+    // 다시 뜨는 경우: 필터·정렬·기간·계산 (검색 입력, 출석 수정은 제외)
+    document.addEventListener('click',e=>{
+      if(e.target.closest('#rosterFilterRow')) staggerPending.roster=true;
+      if(e.target.closest('#rateFilterRow,#rateSortRow,#calcRateBtn,#rateQuick')) staggerPending.rate=true;
+    },true);
+    document.addEventListener('change',e=>{ if(e.target.closest('#rateCustom')) staggerPending.rate=true; },true);
+    window.__sgReady=true;
     const setHdr=()=>{ const h=document.querySelector('header'); if(h) document.documentElement.style.setProperty('--hdr', h.offsetHeight+'px'); };
     setHdr(); window.addEventListener('resize',setHdr);
     fillSelectors();
