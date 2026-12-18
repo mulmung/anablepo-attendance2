@@ -909,7 +909,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp, deleteField, arrayUnion } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCa6HUZJstFB8R2Nq92D5vfVWe0kaeg6nA",
@@ -939,6 +939,10 @@
     let cloudUnsubscribe = null;
     let applyingCloudState = false;
     let cloudSaveTimer = null;
+    // 동기화: 마지막으로 클라우드와 맞춘 상태(기준). 저장할 때는 기준과 달라진 칸만 보냄
+    let cloudBase = null;
+    let cloudSaving = false;
+    let cloudSaveAgain = false;
     let cloudLastSavedAt = '';
     let cloudLastLoadedAt = '';
     let currentPage = 'register';
@@ -973,6 +977,64 @@
       const pad=n=>String(n).padStart(2,'0');
       return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
+
+    // ===== 동기화 도구: 기준 대비 바뀐 칸(ops)만 계산·적용 =====
+    const clone = v => JSON.parse(JSON.stringify(v===undefined?null:v));
+    const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
+    const SKIP_SESSION_FIELDS = new Set(['presentIds']); // attendanceStatus에서 다시 계산되는 값
+    function diffOps(base, cur){
+      const ops=[]; base=base||{}; cur=cur||{};
+      const topKeys=new Set([...Object.keys(base),...Object.keys(cur)]);
+      topKeys.forEach(k=>{
+        if(k==='sessions') return;
+        if(!(k in cur)) ops.push({path:[k], del:true});
+        else if(!same(base[k],cur[k])) ops.push({path:[k], value:clone(cur[k])});
+      });
+      const bs=base.sessions||{}, cs=cur.sessions||{};
+      new Set([...Object.keys(bs),...Object.keys(cs)]).forEach(key=>{
+        const b=bs[key], c=cs[key];
+        if(!c){ ops.push({path:['sessions',key], del:true}); return; }
+        if(!b){ ops.push({path:['sessions',key], value:clone(c)}); return; }
+        new Set([...Object.keys(b),...Object.keys(c)]).forEach(f=>{
+          if(SKIP_SESSION_FIELDS.has(f)) return;
+          if(f==='attendanceStatus'){
+            const ba=b.attendanceStatus||{}, ca=c.attendanceStatus||{};
+            new Set([...Object.keys(ba),...Object.keys(ca)]).forEach(id=>{
+              if(!(id in ca)) ops.push({path:['sessions',key,'attendanceStatus',id], del:true});
+              else if(ba[id]!==ca[id]) ops.push({path:['sessions',key,'attendanceStatus',id], value:ca[id]});
+            });
+            return;
+          }
+          if(f==='rosterIds' && Array.isArray(b.rosterIds) && Array.isArray(c.rosterIds)){
+            const added=c.rosterIds.filter(id=>!b.rosterIds.includes(id));
+            const removed=b.rosterIds.some(id=>!c.rosterIds.includes(id));
+            if(!removed && added.length){ ops.push({path:['sessions',key,'rosterIds'], union:added}); return; }
+          }
+          if(!(f in c)) ops.push({path:['sessions',key,f], del:true});
+          else if(!same(b[f],c[f])) ops.push({path:['sessions',key,f], value:clone(c[f])});
+        });
+      });
+      return ops;
+    }
+    function applyOps(target, ops){
+      const out=clone(target||{people:[],sessions:{}});
+      ops.forEach(op=>{
+        let o=out;
+        for(let i=0;i<op.path.length-1;i++){ const k=op.path[i]; if(!o[k] || typeof o[k]!=='object') o[k]={}; o=o[k]; }
+        const last=op.path[op.path.length-1];
+        if(op.del) delete o[last];
+        else if(op.union){ if(!Array.isArray(o[last])) o[last]=[]; op.union.forEach(id=>{ if(!o[last].includes(id)) o[last].push(id); }); }
+        else o[last]=clone(op.value);
+      });
+      return out;
+    }
+    const pathOk = ops => ops.every(op=>op.path.every(seg=>/^[^.~*\/\[\]`]+$/.test(String(seg))));
+    function opsToUpdate(ops){
+      const u={};
+      ops.forEach(op=>{ const k='state.'+op.path.join('.'); u[k]= op.del ? deleteField() : (op.union ? arrayUnion(...op.union) : op.value); });
+      return u;
+    }
+    function refreshDerived(st){ Object.values((st&&st.sessions)||{}).forEach(x=>{ try{ ensureSessionAttendance(x); }catch(e){} }); return st; }
     function saveState(){
       if(!appUnlocked){
         renderAll();
@@ -1061,30 +1123,54 @@
     }
     async function saveCloudNow(showMessage=true){
       if(!currentUser || !appUnlocked){ if(showMessage) toast('승인된 계정으로 로그인해 주세요.'); return; }
+      clearTimeout(cloudSaveTimer);
+      if(cloudSaving){ cloudSaveAgain=true; return; }
+      cloudSaving=true;
       try{
-        await setDoc(CLOUD_DOC_REF, cloudPayload(), {merge:true});
+        if(!cloudBase){
+          // 클라우드에 아직 문서가 없을 때(처음 저장)만 통째로 저장
+          await setDoc(CLOUD_DOC_REF, cloudPayload(), {merge:true});
+          cloudBase=clone(state);
+        }else{
+          const ops=diffOps(cloudBase, state);
+          if(ops.length){
+            const meta={ appName:'anablepo-attendance', appVersion:'firebase-v2', backupMeta:clone(backupMeta || {lastExportedAt:'',lastImportedAt:''}), updatedAt:serverTimestamp() };
+            if(ops.length>400 || !pathOk(ops)){
+              await updateDoc(CLOUD_DOC_REF, { ...meta, state:clone(state) });
+              cloudBase=clone(state);
+            }else{
+              await updateDoc(CLOUD_DOC_REF, { ...meta, ...opsToUpdate(ops) });
+              cloudBase=applyOps(cloudBase, ops);
+            }
+          }
+        }
         cloudLastSavedAt=new Date().toISOString();
         renderCloudStatus();
         if(showMessage) toast('클라우드에 저장했습니다.');
       }catch(e){
         console.error(e);
         if(showMessage) toast('클라우드 저장에 실패했습니다.');
+      }finally{
+        cloudSaving=false;
+        if(cloudSaveAgain || (cloudBase && diffOps(cloudBase, state).length)){ cloudSaveAgain=false; scheduleCloudSave(); }
       }
     }
     function applyCloudDocument(data){
       if(!data) return;
-      const nextState = normalizeImportedState(data.state || data);
-      if(!nextState) return;
+      const serverState = normalizeImportedState(data.state || data);
+      if(!serverState) return;
       applyingCloudState=true;
+      const pending = cloudBase ? diffOps(cloudBase, state) : [];
+      cloudBase = clone(serverState);
+      const nextState = pending.length ? refreshDerived(applyOps(serverState, pending)) : serverState;
       state=nextState;
       if(appUnlocked){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); localStateCache=state; }
       backupMeta = data.backupMeta ? { lastExportedAt:data.backupMeta.lastExportedAt || '', lastImportedAt:data.backupMeta.lastImportedAt || '' } : backupMeta;
       saveBackupMeta();
-      selectedStatsMonth=null;
-      selectedHistoryMonth=null;
       cloudLastLoadedAt=new Date().toISOString();
       renderAll();
       applyingCloudState=false;
+      if(pending.length) scheduleCloudSave();
     }
     async function reloadCloudNow(showMessage=true){
       if(!currentUser || !appUnlocked){ if(showMessage) toast('승인된 계정으로 로그인해 주세요.'); return; }
@@ -1118,6 +1204,7 @@
       if(cloudUnsubscribe) cloudUnsubscribe();
       cloudUnsubscribe = onSnapshot(CLOUD_DOC_REF, (snap)=>{
         if(!currentUser || !appUnlocked) return;
+        if(snap.metadata && snap.metadata.hasPendingWrites) return;
         if(snap.exists()) applyCloudDocument(snap.data());
       }, (err)=>{
         console.error(err);
@@ -1136,6 +1223,7 @@
             if(snap.exists()){
               applyCloudDocument(snap.data());
             }else if(hasData(localStateCache)){
+              cloudBase=null;
               state=localStateCache;
               renderAll();
               if(confirm('현재 기기에 저장된 출석부 데이터를 Firebase 클라우드에 처음 저장할까요?')) await saveCloudNow(true);
@@ -2412,6 +2500,7 @@
         setAttendanceStatus(s,p.id,next);
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      scheduleCloudSave();
       renderPersonCalendar();
       toast(`${month}월 ${week}주차: ${next==='none' ? '기록 없음' : statusLabel(next)}`);
     }
@@ -2507,7 +2596,7 @@
       setAttendanceStatus(s,id,next);
       saveState();
       const person=state.people.find(x=>x.id===id);
-      if(person) snackbar(`${person.name} → ${statusLabel(next)}`, ()=>{ setAttendanceStatus(s,id,prev); saveState(); });
+      if(person) snackbar(`${person.name} → ${statusLabel(next)}`, ()=>{ const cur=state.sessions[key]; if(cur){ setAttendanceStatus(cur,id,prev); saveState(); } });
     }
     window.toggleCurrentAttendance=window.cycleCurrentAttendance;
     window.toggleDetail=function(key){ document.getElementById('detail-'+key).classList.toggle('open'); }
@@ -2520,6 +2609,7 @@
       setAttendanceStatus(s,id,next);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
+      scheduleCloudSave();
       openDetails.forEach(openKey=>{
         const detail=document.getElementById('detail-'+openKey);
         if(detail) detail.classList.add('open');
@@ -2744,7 +2834,7 @@
     document.getElementById('rateSearch').addEventListener('input',()=>renderRate(false));
     document.getElementById('clearRateSearchBtn').addEventListener('click',()=>{ document.getElementById('rateSearch').value=''; renderRate(false); });
     ['checkYear','checkMonth','checkWeek'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{ renderCheck(); }));
-    document.getElementById('saveAttendanceBtn').addEventListener('click',()=>{ saveState(); showCheckBurst('출석을 저장했어요'); });
+    document.getElementById('saveAttendanceBtn').addEventListener('click',()=>{ saveState(); saveCloudNow(false); showCheckBurst('출석을 저장했어요'); });
     document.getElementById('historyYear').addEventListener('change',()=>{ selectedHistoryMonth=null; renderHistory(); });
     document.getElementById('exportExcelBtn')?.addEventListener('click',exportAttendanceExcel);
     document.getElementById('calcRateBtn').addEventListener('click',()=>renderRate(true));
@@ -2837,12 +2927,13 @@
     document.querySelector('#snackbar .sn-undo').addEventListener('click',()=>{ const f=snackUndo; snackUndo=null; document.getElementById('snackbar').classList.remove('show'); if(f){ f(); toast('되돌렸어요.'); } });
 
     window.setCurrentAttendance=function(id,v){
-      const s=state.sessions[selectedKey('check')]; if(!s) return;
+      const key=selectedKey('check');
+      const s=state.sessions[key]; if(!s) return;
       const prev=getAttendanceStatus(s,id);
       const next= prev===v ? 'absent' : v;
       setAttendanceStatus(s,id,next); saveState();
       const person=state.people.find(x=>x.id===id);
-      if(person) snackbar(`${person.name} → ${statusLabel(next)}`, ()=>{ setAttendanceStatus(s,id,prev); saveState(); });
+      if(person) snackbar(`${person.name} → ${statusLabel(next)}`, ()=>{ const cur=state.sessions[key]; if(cur){ setAttendanceStatus(cur,id,prev); saveState(); } });
     };
     // 스와이프
     (function(){
