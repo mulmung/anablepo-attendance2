@@ -492,6 +492,26 @@
     .sg-in .bar{animation:sgFill .5s cubic-bezier(.22,1,.36,1) backwards;animation-delay:inherit;transform-origin:left}
     @keyframes sgFill{from{transform:scaleX(0)}}
     @media (prefers-reduced-motion:reduce){.sg-wait{opacity:1}.sg-in,.sg-in .spark i,.sg-in .bar{animation:none}}
+
+    /* ===== 개인 상세 모션: 원 Draw on + Count up → 꺾은선 Draw on → 칸 Stagger ===== */
+    .pd-ring{position:relative;background:none!important}
+    .pd-ring-svg{position:absolute;inset:0;width:80px;height:80px;transform:rotate(-90deg)}
+    .pd-ring-track{fill:none;stroke:var(--soft-blue);stroke-width:9}
+    .pd-ring-arc{fill:none;stroke:var(--primary);stroke-width:9;stroke-linecap:round;stroke-dasharray:var(--c);stroke-dashoffset:var(--off);animation:pdDraw .8s cubic-bezier(.22,1,.36,1) .15s backwards}
+    .pd-ring>div{position:relative;background:transparent!important}
+    @keyframes pdDraw{from{stroke-dashoffset:var(--c)}}
+    .pd-ring.full .pd-ring-arc{stroke-linecap:butt}
+    .pd-ring.full{animation:pdGlow .7s ease-out .95s}
+    @keyframes pdGlow{0%{box-shadow:0 0 0 0 rgba(47,107,255,.45)}100%{box-shadow:0 0 0 14px rgba(47,107,255,0)}}
+    .pd-check{position:absolute;right:-2px;top:-2px;width:24px;height:24px;border-radius:12px;background:var(--primary);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px var(--card);animation:cbPop .35s cubic-bezier(.34,1.56,.64,1) .95s backwards}
+    .pd-check path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;animation:pdDash .3s ease-out 1.15s backwards}
+    @keyframes pdDash{from{stroke-dashoffset:1}}
+    .pd-line{stroke-dasharray:1;stroke-dashoffset:0;animation:pdDash .7s cubic-bezier(.22,1,.36,1) .55s backwards}
+    .pd-dot{animation:pdPop .25s ease-out backwards;transform-box:fill-box;transform-origin:center}
+    @keyframes pdPop{from{opacity:0;transform:scale(.3)}}
+    .heat i{animation:pdCell .3s ease-out backwards}
+    @keyframes pdCell{from{opacity:0;transform:scale(.6)}}
+    @media (prefers-reduced-motion:reduce){.pd-ring-arc,.pd-ring.full,.pd-check,.pd-check path,.pd-line,.pd-dot,.heat i{animation:none!important}}
     /* ===== 새 패턴 3화면 ===== */
     .avatar-stack{display:flex;align-items:center;margin-top:8px}
     .avatar-stack span{width:28px;height:28px;border-radius:14px;border:2px solid var(--fill);margin-left:-7px;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
@@ -1475,13 +1495,13 @@
       const W=320,H=44;
       const pts=wk.map((x,i)=>x===null?null:{x:10+i*((W-20)/7), y: x==='onsite'?8:(x==='online'?20:36), c: x==='onsite'?'#2F6BFF':(x==='online'?'#9B7BE3':'#A3A9B6')});
       const line=pts.filter(Boolean).map(q=>`${q.x},${q.y}`).join(' ');
-      const spark=`<svg role="img" aria-label="최근 8주 출석 흐름" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block;margin-top:6px">${line?`<polyline points="${line}" fill="none" stroke="#2F6BFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`:''}${pts.filter(Boolean).map(q=>`<circle cx="${q.x}" cy="${q.y}" r="4" fill="${q.c}"/>`).join('')}</svg>`;
+      const spark=`<svg role="img" aria-label="최근 8주 출석 흐름" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block;margin-top:6px">${line?`<polyline class="pd-line" pathLength="1" points="${line}" fill="none" stroke="#2F6BFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`:''}${pts.filter(Boolean).map((q,i)=>`<circle class="pd-dot" style="animation-delay:${(0.75+i*0.06).toFixed(2)}s" cx="${q.x}" cy="${q.y}" r="4" fill="${q.c}"/>`).join('')}</svg>`;
       const ev=[[personMembershipStartAt(p),'재적 시작'],[p.newRegisteredAt && hasNewcomerHistory(p)?p.newRegisteredAt:'','새신자 등록'],[p.newGraduatedAt,'새신자 수료'],[p.membershipChangedAt, p.membershipStatus==='left'?'이탈':'부서 이동']].filter(e=>e[0]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
       const tl=ev.length?ev.map(([d,t])=>`<div class="tl-item"><div class="tl-dot"><b></b><span></span></div><div class="tl-txt"><div>${t}</div><small>${formatDateText(d)}</small></div></div>`).join(''):'<div class="hint">기록된 이력이 없어요.</div>';
       const detail=personDetailHtml(p).replace(/id="person-detail-[^"]*"/,'').replace('class="person-detail"','class="person-detail open sheet-detail"');
-      return `<div class="pd-head"><div class="pd-ring" style="background:conic-gradient(var(--primary) ${rate*3.6}deg, var(--soft-blue) 0)"><div><b>${rate}%</b><small>${year}년</small></div></div><div><div class="badges" style="margin:0">${renderBadges(p)}${renderRoleTeamBadges(p)}</div><div class="hint" style="margin-top:6px">올해 출석 ${att} / ${done.length}회</div></div></div>
+      return `<div class="pd-head"><div class="pd-ring${rate>=100?' full':''}" style="--c:213.6;--off:${(213.6*(1-rate/100)).toFixed(1)}"><svg class="pd-ring-svg" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" class="pd-ring-track"/><circle cx="40" cy="40" r="34" class="pd-ring-arc"/></svg><div><b><span class="pd-num" data-to="${rate}">${rate}</span>%</b><small>${year}년</small></div>${rate>=100?'<span class="pd-check" aria-label="개근"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg></span>':''}</div><div><div class="badges" style="margin:0">${renderBadges(p)}${renderRoleTeamBadges(p)}</div><div class="hint" style="margin-top:6px">올해 출석 ${att} / ${done.length}회</div></div></div>
         <div class="pd-sec"><div class="pd-sec-h">최근 8주<small>위: 현장 · 가운데: 온라인 · 아래: 미출석</small></div>${spark}</div>
-        <div class="pd-sec"><div class="pd-sec-h">${year}년 주일 출석<small>${heat.length}주</small></div><div class="heat">${heat.map(c=>`<i class="${c.st}" title="${c.label} ${c.st==='pre'?'대상 아님·예정':statusLabel(c.st)}"></i>`).join('')}</div><div class="heat-legend"><span><i style="background:var(--primary)"></i>현장</span><span><i style="background:#9B7BE3"></i>온라인</span><span><i style="background:var(--heat-absent,#ECEEF2)"></i>미출석</span><span><i style="outline:1px solid #D5D9E2"></i>대상 아님·예정</span></div></div>
+        <div class="pd-sec"><div class="pd-sec-h">${year}년 주일 출석<small>${heat.length}주</small></div><div class="heat">${heat.map((c,i)=>`<i class="${c.st}" style="animation-delay:${(1.0+i*0.012).toFixed(3)}s" title="${c.label} ${c.st==='pre'?'대상 아님·예정':statusLabel(c.st)}"></i>`).join('')}</div><div class="heat-legend"><span><i style="background:var(--primary)"></i>현장</span><span><i style="background:#9B7BE3"></i>온라인</span><span><i style="background:var(--heat-absent,#ECEEF2)"></i>미출석</span><span><i style="outline:1px solid #D5D9E2"></i>대상 아님·예정</span></div></div>
         <div class="pd-sec"><div class="pd-sec-h">이력</div><div style="margin-top:8px">${tl}</div></div>
         <details class="pd-more"><summary>자세한 정보와 관리</summary>${detail}</details>`;
     }
@@ -2332,6 +2352,13 @@
     window.togglePersonDetail=function(id){
       const p=state.people.find(x=>x.id===id); if(!p) return;
       openSheet({title:p.name, html:personDetailSheetHtml(p), hideOk:true, cancelText:'닫기'});
+      const num=document.querySelector('#uiSheet .pd-num');
+      if(num && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){
+        const to=Number(num.dataset.to)||0; num.textContent='0';
+        const t0=performance.now()+150, dur=800;
+        const step=t=>{ const k=Math.max(0,Math.min(1,(t-t0)/dur)); num.textContent=Math.round(to*(1-Math.pow(1-k,3))); if(k<1 && num.isConnected) requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      }
     }
 
     let calendarPersonId=null;
