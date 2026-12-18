@@ -451,6 +451,37 @@
     .dd-item.sel .dd-radio{background:var(--card);border:5px solid var(--primary)}
     @media (prefers-reduced-motion:reduce){.dd-menu{animation:none}}
     :root[data-theme=dark] .dd-chip{border-color:var(--line)}
+
+    /* ===== 현황 월 캐러셀 (A안) ===== */
+    .hc-track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:4px -14px 0;padding:6px calc(50% - 66px);-webkit-overflow-scrolling:touch}
+    .hc-track::-webkit-scrollbar{display:none}
+    .hc-card{flex:none;width:132px;scroll-snap-align:center;text-align:left;border-radius:18px;border:1.5px solid var(--line);background:var(--card);color:var(--text);padding:12px;font-family:inherit;cursor:pointer;transition:background .2s ease-out,border-color .2s ease-out}
+    .hc-card:active{transform:scale(.97)}
+    .hc-top{display:flex;justify-content:space-between;align-items:baseline}
+    .hc-top b{font-size:15px;font-weight:800}
+    .hc-d{font-size:11px;font-weight:700;color:var(--muted)}.hc-d.up{color:#16A34A}.hc-d.down{color:#C2410C}
+    .hc-rate{font-size:28px;font-weight:800;color:var(--primary);line-height:1;margin-top:6px}
+    .hc-bar{height:5px;border-radius:3px;background:var(--soft-blue);margin-top:10px;overflow:hidden}
+    .hc-bar i{display:block;height:100%;background:var(--primary);border-radius:3px}
+    .hc-meta{font-size:11.5px;color:var(--muted);margin-top:8px}
+    .hc-sub{font-size:11px;color:var(--muted);margin-top:1px;min-height:15px}
+    .hc-card.empty .hc-rate{color:var(--muted)}
+    .hc-card.on{background:var(--primary);border-color:var(--primary);color:#fff}
+    .hc-card.on .hc-rate,.hc-card.on .hc-d{color:#fff}
+    .hc-card.on .hc-meta,.hc-card.on .hc-sub{color:rgba(255,255,255,.85)}
+    .hc-card.on .hc-bar{background:rgba(255,255,255,.3)}.hc-card.on .hc-bar i{background:#fff}
+    .hc-dots{display:flex;justify-content:center;gap:4px;margin:6px 0 12px}
+    .hc-dots i{width:6px;height:6px;border-radius:3px;background:#D5D9E2;transition:width .2s ease-out}
+    .hc-dots i.on{width:16px;background:var(--primary)}
+    .hw-row{display:grid;gap:6px;margin:10px 0 12px}
+    .hw-card{border-radius:12px;background:var(--fill);padding:8px 0;text-align:center}
+    .hw-h{font-size:12px;color:var(--muted)}
+    .hw-n{font-size:16px;font-weight:800;margin-top:2px}.hw-n small{font-size:11px;color:var(--muted);font-weight:500}
+    .hw-r{font-size:11px;font-weight:700;color:var(--primary)}
+    .hw-card.none .hw-r{color:var(--muted)}
+    @media (prefers-reduced-motion:reduce){.hc-card,.hc-dots i{transition:none}}
+    :root[data-theme=dark] .hc-dots i{background:#2A3854}
+    :root[data-theme=dark] .hc-dots i.on{background:var(--primary)}
     /* ===== 새 패턴 3화면 ===== */
     .avatar-stack{display:flex;align-items:center;margin-top:8px}
     .avatar-stack span{width:28px;height:28px;border-radius:14px;border:2px solid var(--fill);margin-left:-7px;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
@@ -706,7 +737,7 @@
           <select id="historyYear"></select>
           <button class="btn ghost" id="exportExcelBtn" type="button" style="margin-top:10px">엑셀로 내보내기 (선택 연도)</button>
           <div style="height:12px"></div>
-          <div id="historyMonthGrid" class="month-grid history-month-grid"></div>
+          <div id="historyMonthGrid" class="hc-track" role="listbox" aria-label="월 선택"></div><div id="historyMonthDots" class="hc-dots" aria-hidden="true"></div>
           <div class="check-search-row"><div class="fl"><input id="historySearch" placeholder=" " autocomplete="off" /><label for="historySearch">이름 또는 초성 검색</label></div><button class="btn clear-search" id="clearHistorySearchBtn" type="button">초기화</button></div>
         </div>
         <div id="historyList"></div>
@@ -1752,12 +1783,24 @@
         selectedHistoryMonth = monthly.some(m=>`${year}-${m.month}`===currentMonthId) ? currentMonthId : `${year}-${recordedMonths[0]?.month || 1}`;
       }
       if(grid){
+        const keepLeft=grid.scrollLeft;
+        let prevRate=null;
         grid.innerHTML=monthly.map(m=>{
-          const active=selectedHistoryMonth===`${year}-${m.month}` ? ' active' : '';
-          const rateText=m.available ? `${m.rate}%` : '기록 없음';
-          const meta=m.available ? `평균 출석 ${fmtCount(m.avgPresent)}/${fmtCount(m.avgTotal)}명<br>현장 ${fmtCount(m.avgOnsite)} · 온라인 ${fmtCount(m.avgOnline)}` : '기록 없음';
-          return `<button class="month-card${active}" onclick="selectHistoryMonth('${year}-${m.month}')"><div class="month-title">${m.month}월</div><div class="month-rate">${rateText}</div><div class="month-meta">${meta}</div></button>`;
+          const on=selectedHistoryMonth===`${year}-${m.month}`;
+          let delta='';
+          if(m.available){
+            if(prevRate!==null){ const d=m.rate-prevRate; delta = d>0 ? `<span class="hc-d up" aria-label="지난달보다 ${d}%p 높음">▲${d}</span>` : (d<0 ? `<span class="hc-d down" aria-label="지난달보다 ${-d}%p 낮음">▼${-d}</span>` : '<span class="hc-d">—</span>'); }
+            prevRate=m.rate;
+          }
+          const rateText=m.available ? `${m.rate}%` : '-';
+          const meta=m.available ? `평균 ${fmtCount(m.avgPresent)}/${fmtCount(m.avgTotal)}명` : '기록 없음';
+          const sub=m.available ? `현장 ${fmtCount(m.avgOnsite)} · 온라인 ${fmtCount(m.avgOnline)}` : '';
+          return `<button type="button" role="option" aria-selected="${on}" class="hc-card${on?' on':''}${m.available?'':' empty'}" data-m="${m.month}" onclick="selectHistoryMonth('${year}-${m.month}')"><div class="hc-top"><b>${m.month}월</b>${delta}</div><div class="hc-rate">${rateText}</div><div class="hc-bar"><i style="width:${m.available?m.rate:0}%"></i></div><div class="hc-meta">${meta}</div><div class="hc-sub">${sub}</div></button>`;
         }).join('');
+        const dots=document.getElementById('historyMonthDots');
+        if(dots) dots.innerHTML=monthly.map(m=>`<i class="${selectedHistoryMonth===`${year}-${m.month}`?'on':''}"></i>`).join('');
+        grid.scrollLeft=keepLeft;
+        centerHistoryMonth(!!grid.dataset.ready);
       }
       const selectedMonth=monthly.find(m=>`${year}-${m.month}`===selectedHistoryMonth) || monthly[0];
       const searchEl=document.getElementById('historySearch');
@@ -1775,9 +1818,19 @@
         return `<td><button type="button" class="ct-cell ${st}" aria-label="${escapeHtml(person.name)} ${ctWeeks[i]}주차 ${statusLabel(st)}" onclick="cycleHistoryAttendance('${k}','${person.id}')">${st==='onsite'?'현':(st==='online'?'온':'')}</button></td>`;
       }).join('')}</tr>`).join('');
       const ctFoot=`<tr><th class="ct-name" scope="row">출석</th>${ctMetrics.map(m=>`<td class="ct-sum">${m?`${m.present}<small>/${m.total}</small>`:'-'}</td>`).join('')}</tr>`;
-      list.innerHTML=`<div class="card"><h2 class="title">${year}년 ${selectedMonth.month}월 출석표</h2><p class="sub">칸을 누르면 미출석 → 현장 → 온라인 순으로 바뀌어요.</p><div class="ct-legend"><span><i style="background:#2F6BFF"></i>현장</span><span><i style="background:#9B7BE3"></i>온라인</span><span><i style="background:#ECEEF2"></i>미출석</span></div><div class="ct-wrap"><table class="ct"><thead>${ctHead}</thead><tbody>${ctBody||`<tr><td colspan="${ctWeeks.length+1}" class="empty">표시할 명단이 없습니다.</td></tr>`}</tbody><tfoot>${ctFoot}</tfoot></table></div></div>`;
+      const todayD=todayOnly();
+      const weekCards=`<div class="hw-row" style="grid-template-columns:repeat(${ctWeeks.length},minmax(0,1fr))">${ctWeeks.map((w,i)=>{ const day=sundayDayForWeek(year,selectedMonth.month,w); const mt=ctMetrics[i]; const fut=new Date(year,selectedMonth.month-1,day)>todayD; const r=mt&&mt.total?Math.round(mt.present/mt.total*100):null; return `<div class="hw-card${mt?'':' none'}"><div class="hw-h">${w}주 · ${selectedMonth.month}/${day}</div><div class="hw-n">${mt?mt.present:'-'}<small>명</small></div><div class="hw-r">${mt?r+'%':(fut?'예정':'기록 없음')}</div></div>`; }).join('')}</div>`;
+      list.innerHTML=`<div class="card"><h2 class="title">${year}년 ${selectedMonth.month}월 출석표</h2><p class="sub">칸을 누르면 미출석 → 현장 → 온라인 순으로 바뀌어요.</p>${weekCards}<div class="ct-legend"><span><i style="background:#2F6BFF"></i>현장</span><span><i style="background:#9B7BE3"></i>온라인</span><span><i style="background:#ECEEF2"></i>미출석</span></div><div class="ct-wrap"><table class="ct"><thead>${ctHead}</thead><tbody>${ctBody||`<tr><td colspan="${ctWeeks.length+1}" class="empty">표시할 명단이 없습니다.</td></tr>`}</tbody><tfoot>${ctFoot}</tfoot></table></div></div>`;
     }
     window.selectHistoryMonth=function(id){ selectedHistoryMonth=id; renderHistory(); }
+    function centerHistoryMonth(smooth){
+      const grid=document.getElementById('historyMonthGrid'); if(!grid || !grid.clientWidth) return;
+      const sel=grid.querySelector('.hc-card.on'); if(!sel) return;
+      grid.dataset.ready='1';
+      const target=Math.max(0, sel.offsetLeft - grid.offsetLeft - (grid.clientWidth - sel.offsetWidth)/2);
+      const reduce=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      grid.scrollTo({left:target, behavior:(smooth && !reduce)?'smooth':'auto'});
+    }
     // ===== 엑셀(.xlsx) 내보내기: 외부 라이브러리 없이 직접 생성 =====
     const XLSX_CRC_TABLE=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
     function xlsxCrc32(bytes){ let c=0xFFFFFFFF; for(let i=0;i<bytes.length;i++) c=XLSX_CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
@@ -2539,6 +2592,7 @@
       currentPage=page;
       document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===page));
       document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));
+      if(page==='history') requestAnimationFrame(()=>centerHistoryMonth(false));
       if(page==='rate') renderRate(false);
       if(page==='stats') renderStats();
       window.scrollTo({top:0,behavior:'smooth'});
