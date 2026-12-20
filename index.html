@@ -512,6 +512,17 @@
     .heat i{animation:pdCell .3s ease-out backwards}
     @keyframes pdCell{from{opacity:0;transform:scale(.6)}}
     @media (prefers-reduced-motion:reduce){.pd-ring-arc,.pd-ring.full,.pd-check,.pd-check path,.pd-line,.pd-dot,.heat i{animation:none!important}}
+
+    /* ===== 전체 초기화 단계 ===== */
+    .rs-warn{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--x-danger, #FFF4F3);color:var(--x-txred, #B42318)}
+    .rs-warn svg{flex:none;margin-top:1px}
+    .rs-warn b{display:block;font-size:15px}
+    .rs-warn p{margin:3px 0 0;font-size:13px;color:var(--x-tx2, #5B6170)}
+    .rs-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+    .rs-stats>div{border-radius:12px;background:var(--fill);padding:10px 12px}
+    .rs-stats small{display:block;font-size:12px;color:var(--muted)}
+    .rs-stats b{font-size:20px;font-weight:800}
+    .rs-backup,.rs-hold{width:100%;min-height:50px;margin-top:8px}
     /* ===== 새 패턴 3화면 ===== */
     .avatar-stack{display:flex;align-items:center;margin-top:8px}
     .avatar-stack span{width:28px;height:28px;border-radius:14px;border:2px solid var(--fill);margin-left:-7px;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
@@ -876,8 +887,8 @@
             <button class="btn" id="exportBackupBtn" type="button">데이터 백업하기</button>
             <button class="btn ghost" id="importBackupBtn" type="button">백업 불러오기</button>
             <input id="backupFileInput" class="file-hidden" type="file" accept="application/json,.json" />
-            <button class="btn danger hold-btn" id="clearAllDataBtn" type="button" aria-describedby="holdHint"><span class="hold-fill"></span><span class="hold-label">길게 눌러 전체 초기화</span></button>
-            <div class="hint" id="holdHint" style="margin-top:-4px;text-align:center">2초 동안 누르고 있으면 모든 명단과 출석 기록이 지워져요.</div>
+            <button class="btn danger" id="clearAllDataBtn" type="button" aria-describedby="holdHint">전체 초기화</button>
+            <div class="hint" id="holdHint" style="margin-top:-4px;text-align:center">누르면 지워지는 내용을 먼저 보여드리고, 세 단계를 거쳐야 지워져요.</div>
           </div>
           <div class="backup-warning">
             GitHub에는 앱 코드만 올리고, JSON 백업 파일은 올리지 마세요. Firebase 연결 후에도 중요한 시점에는 파일 백업을 따로 받아두면 안전합니다.
@@ -1378,7 +1389,29 @@
       resetForm();
       renderAll();
       scheduleCloudSave();
-      snackbar('전체 데이터를 초기화했어요.', ()=>{ state=JSON.parse(snap); saveState(); });
+      snackbar('전체 데이터를 초기화했어요.', ()=>{ state=JSON.parse(snap); saveState(); toast('초기화를 되돌렸어요.'); }, 10000);
+    }
+    // ===== 전체 초기화 3단계: 경고 시트 → 2초 길게 누르기 → 마지막 확인 (지우기 직전 자동 백업) =====
+    async function startResetFlow(){
+      if(!appUnlocked){ toast('승인된 계정으로 로그인해 주세요.'); return; }
+      const people=state.people.length;
+      const weeks=Object.values(state.sessions||{}).filter(x=>x && x.attendanceStatus && Object.keys(x.attendanceStatus).length).length;
+      if(!people && !weeks){ toast('지울 데이터가 없어요.'); return; }
+      let held=false;
+      const html=`<div class="rs-warn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><div><b>모든 명단과 출석 기록이 지워져요</b><p>클라우드에서도 지워져서 함께 쓰는 모든 휴대폰에서 사라져요.</p></div></div>
+        <div class="rs-stats"><div><small>재적 명단</small><b>${people}명</b></div><div><small>출석 기록</small><b>${weeks}주</b></div></div>
+        <button type="button" class="btn ghost rs-backup" id="rsBackupBtn">먼저 백업하기</button>
+        <button type="button" class="btn danger hold-btn rs-hold" id="rsHoldBtn"><span class="hold-fill"></span><span class="hold-label">2초 길게 눌러 다음 단계로</span></button>
+        <p class="hint" style="text-align:center;margin:6px 0 0">손을 떼면 취소돼요.</p>`;
+      const sheetP=openSheet({title:'전체 초기화', html, hideOk:true, cancelText:'취소'});
+      document.getElementById('rsBackupBtn')?.addEventListener('click', ()=>{ exportBackup(); });
+      setupHold(document.getElementById('rsHoldBtn'), ()=>{ held=true; closeSheet('held'); }, 2000, '끝까지 누르고 있어야 다음 단계로 넘어가요.');
+      const r=await sheetP;
+      if(!held || r!=='held') return;
+      const ok=await sheetConfirm(`정말 초기화할까요?\n재적 ${people}명과 출석 기록 ${weeks}주가 지워져요.\n지우기 직전에 백업 파일을 자동으로 내려받아요.`, {title:'마지막 확인', okText:'초기화', danger:true});
+      if(!ok) { toast('초기화를 취소했어요.'); return; }
+      try{ exportBackup(); }catch(e){ console.error(e); }
+      clearAllData();
     }
 
     function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
@@ -1420,14 +1453,14 @@
       return !!r;
     }
     let snackTimer=null, snackUndo=null;
-    function snackbar(msg, undo){
+    function snackbar(msg, undo, ms=3500){
       const el=document.getElementById('snackbar');
       el.querySelector('.sn-msg').textContent=msg;
       snackUndo=undo||null;
       el.querySelector('.sn-undo').hidden=!undo;
       el.classList.add('show');
       clearTimeout(snackTimer);
-      snackTimer=setTimeout(()=>{ el.classList.remove('show'); snackUndo=null; }, 3500);
+      snackTimer=setTimeout(()=>{ el.classList.remove('show'); snackUndo=null; }, ms);
     }
     function showCheckBurst(text='저장했어요'){
       const el=document.getElementById('checkBurst');
@@ -1438,12 +1471,12 @@
     function firstUseHtml(){
       return `<div class="first-use"><div class="fu-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg></div><div class="fu-title">아직 등록된 명단이 없어요</div><div class="fu-sub">첫 명단을 등록하면 출석 체크를 시작할 수 있어요.</div><button class="btn" type="button" onclick="showPage('register')">첫 명단 등록하기</button></div>`;
     }
-    function setupHold(btn, onDone, ms=2000){
+    function setupHold(btn, onDone, ms=2000, cancelMsg='끝까지 누르고 있어야 초기화돼요.'){
       if(!btn) return;
       let t=null;
       btn.style.setProperty('--hold-ms', ms+'ms');
       const start=()=>{ if(t) return; btn.classList.add('holding'); t=setTimeout(()=>{ t=null; btn.classList.remove('holding'); onDone(); }, ms); };
-      const stop=()=>{ if(!t) return; clearTimeout(t); t=null; btn.classList.remove('holding'); toast('끝까지 누르고 있어야 초기화돼요.'); };
+      const stop=()=>{ if(!t) return; clearTimeout(t); t=null; btn.classList.remove('holding'); toast(cancelMsg); };
       btn.addEventListener('pointerdown',e=>{ e.preventDefault(); start(); });
       ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,stop));
       btn.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ') && !e.repeat){ e.preventDefault(); start(); } });
@@ -2874,7 +2907,7 @@
     document.getElementById('exportBackupBtn').addEventListener('click',exportBackup);
     document.getElementById('importBackupBtn').addEventListener('click',()=>document.getElementById('backupFileInput').click());
     document.getElementById('backupFileInput').addEventListener('change',e=>{ importBackupFile(e.target.files[0]); e.target.value=''; });
-    setupHold(document.getElementById('clearAllDataBtn'), clearAllData);
+    document.getElementById('clearAllDataBtn').addEventListener('click', startResetFlow);
     document.getElementById('firebaseLoginBtn')?.addEventListener('click',loginFirebase);
     document.getElementById('firebaseLogoutBtn')?.addEventListener('click',logoutFirebase);
     document.getElementById('cloudUploadBtn')?.addEventListener('click',()=>saveCloudNow(true));
